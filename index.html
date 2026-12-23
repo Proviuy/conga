@@ -100,6 +100,28 @@ dialog::backdrop{background:#050c1ab8;backdrop-filter:blur(4px)}
 .warning{color:var(--yellow-light)}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#263c60;color:var(--ink);border:1px solid #627899;border-radius:11px;box-shadow:0 10px 32px #0004;z-index:7;padding:11px 19px;max-width:90vw;text-align:center;font-size:14px}
 @media(max-width:650px){.nav{padding:14px 16px}.nav-brand{font-size:32px}.nav-actions{gap:9px}.save-status{font-size:0;gap:0}.save-status:before{width:9px;height:9px}main{padding:23px 12px 45px}.game-head{margin-bottom:13px}.game-head h1{font-size:24px}.score-panel{border-radius:14px}thead th{font-size:13px;padding:13px 7px}th,td{padding:12px 6px}th:first-child,td:first-child{width:81px;padding-left:10px}thead th:last-child{width:80px}.score-input{min-height:43px;font-size:16px}.mini{min-width:28px;min-height:31px;font-size:11px}.panel-actions{padding:12px;flex-wrap:wrap}.panel-actions .btn{flex:1;min-width:0}#entryError{width:100%}.dialog-btns{flex-wrap:wrap}}
+
+/* Eliminación, resultado y celebración */
+.player-status{display:block;font-size:11px;font-weight:650;line-height:1.35;margin-top:4px;color:#ffc0c5}
+.player-status.won{color:var(--yellow-light)}
+.eliminated-name{opacity:.7;text-decoration:line-through}
+.inactive-cell{color:#8390a9!important;font-weight:400!important}
+tfoot .eliminated-total{color:#813745;background:#e7c580}
+#finalizeGame{border-color:#f5ce5085;color:var(--yellow-light)}
+#finalizeGame:hover:not(:disabled){background:#3a3e40}
+#gameTitle{overflow-wrap:anywhere}
+#winnerDialog{width:min(92vw,480px);text-align:center;padding:37px 24px 25px;overflow:hidden;isolation:isolate;border:1px solid #b69b4c;box-shadow:0 0 80px #f5ce502b,0 24px 90px #0008}
+#winnerDialog::backdrop{background:#070e2270;backdrop-filter:none}
+.winner-mark{font-size:62px;line-height:1.15;margin:0 0 16px;display:block}
+#winnerTitle{font-weight:850;font-size:clamp(31px,7vw,43px);line-height:1.1;letter-spacing:-.04em;color:var(--yellow);overflow-wrap:anywhere}
+#winnerPoints{font-size:25px;font-weight:750;margin:13px 0 4px;color:var(--ink)}
+#winnerDetail{font-size:14px;color:var(--muted);margin:0 0 25px}
+.winner-actions{display:grid;gap:10px}
+.winner-actions .btn{width:100%}
+#confetti{position:fixed;inset:0;z-index:100;pointer-events:none;overflow:hidden}
+.confetti-piece{position:absolute;left:var(--x);top:-20px;width:var(--w);height:var(--h);border-radius:2px;background:var(--c);opacity:.98;animation:confetti-fall var(--fall) var(--delay) ease-in forwards}
+@keyframes confetti-fall{0%{transform:translate(0,-4vh) rotate(0deg)}100%{transform:translate(var(--drift),112vh) rotate(var(--spin));opacity:.9}}
+@media(prefers-reduced-motion:reduce){.confetti-piece{animation:none;top:var(--y);opacity:.8}}
 </style>
 </head>
 <body>
@@ -117,7 +139,7 @@ dialog::backdrop{background:#050c1ab8;backdrop-filter:blur(4px)}
 <div class="nav"><span class="nav-brand">Conga</span><div class="nav-actions"><span class="save-status" id="saveStatus" title="Guardado automático" role="status">Guardado automático</span><button class="btn secondary small" id="goHome" type="button">← Inicio</button></div></div>
 </header>
 <main>
-<div class="game-head"><h1>Marcador</h1><button class="btn subtle small" id="renameBtn" type="button">Editar nombres</button></div>
+<div class="game-head"><h1 id="gameTitle">Marcador</h1><button class="btn subtle small" id="renameBtn" type="button">Editar nombres</button></div>
 <section class="score-panel" aria-label="Tabla de puntuaciones">
 <form id="roundForm">
 <div class="table-scroll" id="tableScroll">
@@ -130,7 +152,9 @@ dialog::backdrop{background:#050c1ab8;backdrop-filter:blur(4px)}
 <div class="panel-actions">
 <div id="entryError" role="alert" hidden></div>
 <button class="btn secondary" id="cancelEdit" type="button" hidden>Cancelar edición</button>
+<button class="btn secondary" id="finalizeGame" type="button">Finalizar partida</button>
 <button class="btn" id="finishRound" type="submit">Terminar ronda</button>
+<button class="btn" id="viewWinner" type="button" hidden>Ver resultado</button>
 </div>
 </form>
 </section>
@@ -150,6 +174,17 @@ dialog::backdrop{background:#050c1ab8;backdrop-filter:blur(4px)}
 <p class="dialog-text" id="confirmText"></p>
 <div class="dialog-btns"><button class="btn secondary" id="confirmCancel" type="button">Cancelar</button><button class="btn danger" id="confirmOk" type="button">Eliminar</button></div>
 </dialog>
+<div id="confetti" aria-hidden="true"></div>
+<dialog id="winnerDialog" aria-labelledby="winnerTitle">
+<span class="winner-mark" aria-hidden="true">🏆</span>
+<h2 id="winnerTitle"></h2>
+<p id="winnerPoints"></p>
+<p id="winnerDetail"></p>
+<div class="winner-actions">
+<button class="btn" id="winnerClose" type="button">Ver marcador final</button>
+<button class="btn secondary" id="winnerHome" type="button">Volver al inicio</button>
+</div>
+</dialog>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script>
 "use strict";
@@ -159,20 +194,76 @@ const MAX=999999;
 const validScore=n=>Number.isSafeInteger(n)&&(n===-10||(n>=0&&n<=MAX));
 const SCORE_ERROR="Ingresá −10 o un número entero de 0 en adelante.";
 function validateScore(input){input.setCustomValidity(input.value!==""&&!validScore(input.valueAsNumber)?SCORE_ERROR:"")}
-const initial=()=>({version:1,players:[],rounds:[],draft:[]});
-let state=initial(),storageOK=true,setupDraft=[],setupMode="new",editIndex=null,editDraft=[],confirmAction=null,toastTimer=0;
-function validState(v){return v&&v.version===1&&Array.isArray(v.players)&&v.players.length>=2&&v.players.length<=16&&v.players.every(n=>typeof n==="string"&&n.trim()&&n.length<=32)&&Array.isArray(v.rounds)&&v.rounds.every(r=>Array.isArray(r)&&r.length===v.players.length&&r.every(n=>Number.isSafeInteger(n)&&n>=-MAX&&n<=MAX))}
+const initial=()=>({version:1,players:[],rounds:[],draft:[],manualFinished:false});
+let state=initial(),storageOK=true,setupDraft=[],setupMode="new",editIndex=null,editDraft=[],confirmAction=null,toastTimer=0,confettiTimer=0;
+function validState(v){return v&&v.version===1&&Array.isArray(v.players)&&v.players.length>=2&&v.players.length<=16&&v.players.every(n=>typeof n==="string"&&n.trim()&&n.length<=32)&&Array.isArray(v.rounds)&&v.rounds.every(r=>Array.isArray(r)&&r.length===v.players.length&&r.every(n=>n===null||(Number.isSafeInteger(n)&&n>=-MAX&&n<=MAX)))}
 function normalizedDraft(v,players){return Array.isArray(v)&&v.length===players.length?v.map(x=>typeof x==="string"&&/^-?\d{0,6}$/.test(x)?x:""):players.map(()=>"")}
-try{const raw=localStorage.getItem(KEY);if(raw){const saved=JSON.parse(raw);if(validState(saved)){state=saved;state.draft=normalizedDraft(saved.draft,saved.players)}}}catch(e){storageOK=false}
+try{const raw=localStorage.getItem(KEY);if(raw){const saved=JSON.parse(raw);if(validState(saved)){state=saved;state.draft=normalizedDraft(saved.draft,saved.players);state.manualFinished=saved.manualFinished===true}}}catch(e){storageOK=false}
 function hasGame(){return state.players.length>=2}
 function updateStorage(){$("saveStatus").classList.toggle("warn",!storageOK);$("saveStatus").textContent=storageOK?"Guardado automático":"No se pudo guardar";$("saveStatus").title=storageOK?"Guardado automático en este navegador":"Este navegador no permitió guardar la partida";$("resume").disabled=!hasGame()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true}catch(e){storageOK=false}updateStorage()}
 function el(tag,cls,text){const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node}
 function button(text,cls,fn,label){const node=el("button",cls,text);node.type="button";node.addEventListener("click",fn);if(label){node.setAttribute("aria-label",label);node.title=label}return node}
 function toast(text){clearTimeout(toastTimer);$("toast").textContent=text;$("toast").hidden=false;toastTimer=setTimeout(()=>$("toast").hidden=true,2200)}
-function totals(){return state.players.map((_,i)=>state.rounds.reduce((sum,row)=>sum+row[i],0))}
+
+const LIMIT=100;
+const playerIndexes=()=>state.players.map((_,i)=>i);
+function evaluate(rounds=state.rounds,manual=state.manualFinished){
+ const points=state.players.map(()=>0),out=state.players.map(()=>null),eligibleRows=[],missing=[];
+ let auto=false,autoRound=null,autoWinners=[],lastActive=playerIndexes();
+ const lowest=list=>list.length?list.filter(i=>points[i]===Math.min(...list.map(j=>points[j]))):[];
+ rounds.forEach((row,r)=>{
+   const eligible=auto?[]:playerIndexes().filter(i=>out[i]===null);
+   eligibleRows.push(eligible);
+   if(auto)return;
+   lastActive=eligible;
+   eligible.forEach(i=>{if(row[i]===null||row[i]===undefined){missing.push([r,i]);return} points[i]+=row[i]});
+   eligible.forEach(i=>{if(points[i]>LIMIT)out[i]=r+1});
+   const remaining=playerIndexes().filter(i=>out[i]===null);
+   if(remaining.length<=1){auto=true;autoRound=r+1;autoWinners=remaining.length?remaining:lowest(lastActive)}
+ });
+ const active=playerIndexes().filter(i=>out[i]===null);
+ const finished=auto||manual===true;
+ const winners=auto?autoWinners:finished?lowest(active.length?active:playerIndexes()):[];
+ return {points,out,eligibleRows,active,auto,autoRound,finished,winners,missing,allOut:auto&&active.length===0};
+}
+function totals(){return evaluate().points}
+function celebrate(){
+ clearTimeout(confettiTimer);
+ const area=$("confetti");area.replaceChildren();
+ const colors=["#f5ce50","#ffe18a","#6ea2ff","#ffffff","#e887b5","#6ee3c4"];
+ const random=(a,b)=>a+Math.random()*(b-a);
+ for(let i=0;i<230;i++){
+   const piece=el("i","confetti-piece");
+   const style={"--x":random(0,100)+"%","--y":random(0,100)+"%","--w":random(5,11)+"px","--h":random(7,16)+"px","--c":colors[i%colors.length],"--fall":random(2.8,5.0)+"s","--delay":random(0,1.8)+"s","--drift":random(-150,150)+"px","--spin":random(-1100,1100)+"deg"};
+   Object.entries(style).forEach(([k,v])=>piece.style.setProperty(k,v));area.append(piece);
+ }
+ confettiTimer=setTimeout(()=>area.replaceChildren(),7100)
+}
+function showWinner(animate=true){
+ const result=evaluate();if(!result.finished||!result.winners.length)return;
+ const names=result.winners.map(i=>state.players[i]);const tie=names.length>1;
+ $("winnerTitle").textContent=tie?"¡Empate!":"¡Ganó "+names[0]+"!";
+ const points=result.points[result.winners[0]];
+ $("winnerPoints").textContent=(tie?names.join(" · ")+" — ":"")+points+" "+(Math.abs(points)===1?"punto":"puntos");
+ $("winnerDetail").textContent=result.allOut?"Todos los jugadores superaron los 100 puntos; gana quien terminó con menos.":tie?"Compartieron el menor puntaje.":result.auto?"Es el último jugador que sigue en partida.":"Terminó con el menor puntaje.";
+ if(!$("winnerDialog").open)$("winnerDialog").showModal();if(animate)celebrate()
+}
+function closeWinner(){$("winnerDialog").close();clearTimeout(confettiTimer);$("confetti").replaceChildren()}
+$("winnerClose").addEventListener("click",closeWinner);
+$("winnerHome").addEventListener("click",()=>{closeWinner();showHome()});
+$("winnerDialog").addEventListener("cancel",()=>{clearTimeout(confettiTimer);$("confetti").replaceChildren()});
+$("viewWinner").addEventListener("click",()=>showWinner());
+function commitFinish(){state.manualFinished=true;state.draft=state.players.map(()=>"");save();renderTable();showWinner()}
+$("finalizeGame").addEventListener("click",()=>{
+ if(evaluate().finished||editIndex!==null)return;
+ if(state.draft.some((v,i)=>evaluate().active.includes(i)&&v!=="")){
+  confirmDialog("¿Finalizar partida?","Hay una ronda sin terminar. Solo se tendrán en cuenta los puntos de las rondas guardadas.","Finalizar partida",commitFinish);
+ }else commitFinish()
+});
+
 function showHome(){editIndex=null;editDraft=[];$("game").hidden=true;$("home").hidden=false;updateStorage()}
-function showGame(){if(!hasGame())return;$("home").hidden=true;$("game").hidden=false;editIndex=null;editDraft=[];renderTable();updateStorage();window.scrollTo(0,0)}
+function showGame(){if(!hasGame())return;$("home").hidden=true;$("game").hidden=false;editIndex=null;editDraft=[];renderTable();updateStorage();window.scrollTo(0,0);if(evaluate().finished)showWinner(false)}
 function showSetup(mode){setupMode=mode;setupDraft=mode==="new"?["",""]:state.players.slice();$("setupTitle").textContent=mode==="new"?"Nueva partida":"Editar nombres";$("startGame").textContent=mode==="new"?"Empezar partida":"Guardar cambios";$("overwriteWarning").hidden=mode!=="new"||!hasGame();$("addPlayer").hidden=mode!=="new";renderSetup();$("setupDialog").showModal()}
 function renderSetup(){const root=$("nameFields");root.replaceChildren();setupDraft.forEach((name,i)=>{const row=el("div","name-row");row.append(el("span","player-number",String(i+1)));const input=el("input");input.type="text";input.maxLength=32;input.placeholder="Jugador "+(i+1);input.value=name;input.setAttribute("aria-label","Nombre del jugador "+(i+1));input.addEventListener("input",()=>{setupDraft[i]=input.value});row.append(input);if(setupMode==="new"){const remove=button("−","btn subtle remove",()=>{setupDraft.splice(i,1);renderSetup()},"Quitar jugador "+(i+1));remove.disabled=setupDraft.length<=2;row.append(remove)}root.append(row)});$("addPlayer").disabled=setupDraft.length>=16}
 $("newGame").addEventListener("click",()=>showSetup("new"));
@@ -184,45 +275,86 @@ $("setupCancel").addEventListener("click",()=>$("setupDialog").close());
 $("addPlayer").addEventListener("click",()=>{if(setupDraft.length<16){setupDraft.push("");renderSetup();$("nameFields").lastChild.querySelector("input").focus()}});
 $("setupForm").addEventListener("submit",event=>{event.preventDefault();const names=setupDraft.map((name,i)=>name.trim()||"Jugador "+(i+1));if(setupMode==="new"){state={...initial(),players:names,draft:names.map(()=>"")};$("setupDialog").close();save();showGame()}else{state.players=names;$("setupDialog").close();save();renderTable();toast("Nombres actualizados")}});
 function renderTable(){
-const editing=editIndex!==null,pcount=state.players.length;
+const result=evaluate(),editing=editIndex!==null&&!result.finished,pcount=state.players.length;
 $("scoreTable").style.minWidth=Math.max(335,174+pcount*90)+"px";
+$("gameTitle").textContent=result.finished?"Partida finalizada":"Marcador";
+$("renameBtn").hidden=result.finished;
 const head=$("tableHead"),body=$("tableBody"),foot=$("tableFoot");
 head.replaceChildren();body.replaceChildren();foot.replaceChildren();
-const header=el("tr");
-const r=el("th","","Ronda");r.scope="col";header.append(r);
-state.players.forEach(n=>{const th=el("th","",n);th.scope="col";header.append(th)});
+const header=el("tr"),r=el("th","","Ronda");r.scope="col";header.append(r);
+state.players.forEach((n,i)=>{
+ const th=el("th");th.scope="col";
+ const out=result.out[i]!==null,won=result.finished&&result.winners.includes(i);
+ th.append(el("span",out&&!won?"eliminated-name":"",n));
+ if(won)th.append(el("span","player-status won",result.winners.length>1?"Empate":"Ganador"));
+ else if(out)th.append(el("span","player-status","Eliminado"));
+ header.append(th)
+});
 const act=el("th");act.scope="col";act.setAttribute("aria-label","Acciones por ronda");header.append(act);head.append(header);
 state.rounds.forEach((row,i)=>{
-if(editIndex===i){body.append(inputRow(i,editDraft,false,true));return}
-const tr=el("tr");const label=el("th","",String(i+1));label.scope="row";tr.append(label);row.forEach(n=>tr.append(el("td","",String(n))));
-const td=el("td","action-cell"),actions=el("div","row-actions");
-const edit=button("Editar","mini",()=>{editIndex=i;editDraft=state.rounds[i].map(String);renderTable();$("scoreInput0").focus()},"Editar ronda "+(i+1));
-const del=button("×","mini delete",()=>confirmDelete(i),"Eliminar ronda "+(i+1));edit.disabled=editing;del.disabled=editing;actions.append(edit,del);td.append(actions);tr.append(td);body.append(tr)
+ const eligible=result.eligibleRows[i]||[];
+ if(editing&&editIndex===i){body.append(inputRow(i,editDraft,false,true,eligible));return}
+ const tr=el("tr"),label=el("th","",String(i+1));label.scope="row";tr.append(label);
+ row.forEach((n,j)=>tr.append(el("td",eligible.includes(j)&&n!==null?"":"inactive-cell",eligible.includes(j)&&n!==null?String(n):"—")));
+ const td=el("td","action-cell");
+ if(!result.finished){
+   const actions=el("div","row-actions");
+   const edit=button("Editar","mini",()=>{editIndex=i;editDraft=state.rounds[i].map(n=>n===null?"":String(n));renderTable();const first=eligible[0];if(first!==undefined)$("scoreInput"+first)?.focus()},"Editar ronda "+(i+1));
+   const del=button("×","mini delete",()=>confirmDelete(i),"Eliminar ronda "+(i+1));edit.disabled=editing;del.disabled=editing;
+   actions.append(edit,del);td.append(actions)
+ }
+ tr.append(td);body.append(tr)
 });
-body.append(inputRow(state.rounds.length,state.draft,editing,false));
-const total=el("tr");const t=el("th","","TOTAL");t.scope="row";total.append(t);totals().forEach(n=>total.append(el("th","",String(n))));total.append(el("th"));foot.append(total);
-$("finishRound").textContent=editing?"Guardar cambios":"Terminar ronda";$("cancelEdit").hidden=!editing;$("entryError").hidden=true
+if(!result.finished)body.append(inputRow(state.rounds.length,state.draft,editing,false,result.active));
+const total=el("tr"),t=el("th","","TOTAL");t.scope="row";total.append(t);result.points.forEach((n,i)=>total.append(el("th",result.out[i]!==null&&!result.winners.includes(i)?"eliminated-total":"",String(n))));total.append(el("th"));foot.append(total);
+$("finishRound").hidden=result.finished;$("finishRound").textContent=editing?"Guardar cambios":"Terminar ronda";
+$("finalizeGame").hidden=result.finished||editing;$("finalizeGame").disabled=state.rounds.length===0;
+$("viewWinner").hidden=!result.finished;$("cancelEdit").hidden=!editing;$("entryError").hidden=true
 }
-function inputRow(index,values,disabled,isEdit){
-const row=el("tr","active-row"+(disabled?" paused":""));const label=el("th","",String(index+1));label.scope="row";
-label.append(el("span","round-state",isEdit?"Editando":disabled?"Pendiente":"En juego"));row.append(label);
-state.players.forEach((name,i)=>{
-const td=el("td"),input=el("input","score-input");
-input.type="number";input.inputMode="text";input.min="-10";input.max=String(MAX);input.step="1";input.required=!disabled;input.disabled=disabled;input.autocomplete="off";input.placeholder="—";input.value=values[i]??"";input.id=disabled?"pendingInput"+i:"scoreInput"+i;input.setAttribute("aria-label","Puntos de "+name+", ronda "+(index+1));
-validateScore(input);input.addEventListener("input",()=>{validateScore(input);values[i]=input.value;$("entryError").hidden=true;if(!isEdit)save()});
-input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(!input.reportValidity())return;const next=$("scoreInput"+(i+1));if(next)next.focus();else $("finishRound").focus()}});
-td.append(input);row.append(td)
-});row.append(el("td"));return row
+function inputRow(index,values,disabled,isEdit,eligible){
+ const row=el("tr","active-row"+(disabled?" paused":"")),label=el("th","",String(index+1));label.scope="row";
+ label.append(el("span","round-state",isEdit?"Editando":disabled?"Pendiente":"En juego"));row.append(label);
+ state.players.forEach((name,i)=>{
+   const td=el("td",eligible.includes(i)?"":"inactive-cell");
+   if(!eligible.includes(i)){td.textContent="—";row.append(td);return}
+   const input=el("input","score-input");
+   input.type="number";input.inputMode="text";input.min="-10";input.max=String(MAX);input.step="1";input.required=!disabled;input.disabled=disabled;input.autocomplete="off";input.placeholder="—";input.value=values[i]??"";input.id=disabled?"pendingInput"+i:"scoreInput"+i;input.setAttribute("aria-label","Puntos de "+name+", ronda "+(index+1));
+   validateScore(input);input.addEventListener("input",()=>{validateScore(input);values[i]=input.value;$("entryError").hidden=true;if(!isEdit)save()});
+   input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(!input.reportValidity())return;const nextIndex=eligible.find(j=>j>i);if(nextIndex!==undefined)$("scoreInput"+nextIndex)?.focus();else $("finishRound").focus()}});
+   td.append(input);row.append(td)
+ });row.append(el("td"));return row
+}
+function entryError(message){$("entryError").textContent=message;$("entryError").hidden=false}
+function checkReplay(rounds){
+ const test=evaluate(rounds,false);
+ if(test.missing.length){entryError("Esta corrección dejaría jugadores activos sin puntaje en rondas posteriores. Eliminá primero las rondas posteriores.");return null}
+ return test
 }
 $("roundForm").addEventListener("submit",e=>{
-e.preventDefault();
-const vals=state.players.map((_,i)=>$("scoreInput"+i).valueAsNumber);
-if(vals.some(v=>!validScore(v))){$("entryError").textContent=SCORE_ERROR; $("entryError").hidden=false;return}
-if(editIndex===null){state.rounds.push(vals);state.draft=state.players.map(()=>"");toast("Ronda "+state.rounds.length+" guardada")}else{state.rounds[editIndex]=vals;editIndex=null;editDraft=[];toast("Ronda actualizada")}
-save();renderTable()
+ e.preventDefault();const before=evaluate();if(before.finished)return;
+ const eligible=editIndex===null?before.active:before.eligibleRows[editIndex];
+ const vals=state.players.map((_,i)=>eligible.includes(i)?$("scoreInput"+i).valueAsNumber:editIndex!==null?state.rounds[editIndex][i]:null);
+ if(eligible.some(i=>!validScore(vals[i]))){entryError(SCORE_ERROR);return}
+ const editing=editIndex!==null,rounds=state.rounds.slice();
+ if(editing)rounds[editIndex]=vals;else rounds.push(vals);
+ const after=checkReplay(rounds);if(!after)return;
+ state.rounds=rounds;
+ if(!editing){state.draft=state.players.map(()=>"");toast("Ronda "+state.rounds.length+" guardada")}
+ else{editIndex=null;editDraft=[];toast("Ronda actualizada")}
+ after.out.forEach((r,i)=>{if(r!==null)state.draft[i]=""});
+ save();renderTable();if(after.finished){showWinner();return}
+ const newlyOut=after.out.map((r,i)=>r!==null&&before.out[i]===null?state.players[i]:null).filter(Boolean);
+ if(newlyOut.length)toast(newlyOut.join(", ")+(newlyOut.length===1?" quedó eliminado.":" quedaron eliminados."))
 });
 $("cancelEdit").addEventListener("click",()=>{editIndex=null;editDraft=[];renderTable()});
-function confirmDelete(i){$("confirmTitle").textContent="¿Eliminar ronda "+(i+1)+"?";$("confirmText").textContent="Los puntos de esta ronda se descontarán del total.";confirmAction=()=>{state.rounds.splice(i,1);editIndex=null;editDraft=[];save();renderTable();toast("Ronda eliminada")};$("confirmDialog").showModal()}
+function confirmDialog(title,message,action,fn){$("confirmTitle").textContent=title;$("confirmText").textContent=message;$("confirmOk").textContent=action;confirmAction=fn;$("confirmDialog").showModal()}
+function confirmDelete(i){
+ confirmDialog("¿Eliminar ronda "+(i+1)+"?","Los puntos de esta ronda se descontarán del total.","Eliminar",()=>{
+   const rounds=state.rounds.slice();rounds.splice(i,1);const after=checkReplay(rounds);if(!after)return;
+   state.rounds=rounds;editIndex=null;editDraft=[];after.out.forEach((r,j)=>{if(r!==null)state.draft[j]=""});
+   save();renderTable();toast("Ronda eliminada");if(after.finished)showWinner()
+ })
+}
 $("confirmCancel").addEventListener("click",()=>{confirmAction=null;$("confirmDialog").close()});
 $("confirmDialog").addEventListener("cancel",()=>{confirmAction=null});
 $("confirmOk").addEventListener("click",()=>{const fn=confirmAction;confirmAction=null;$("confirmDialog").close();if(fn)fn()});
