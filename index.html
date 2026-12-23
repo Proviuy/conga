@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101c37">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Conga">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/conga-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./assets/conga-192.png">
 <title>Conga · Marcador</title>
 <style>
 :root{--bg:#101c37;--bg-deep:#0b142b;--panel:#172644;--panel-alt:#1b2c4c;--field:#0f1c37;--line:#324361;--yellow:#f5ce50;--yellow-light:#ffe18a;--ink:#f8f9fd;--muted:#a6b5ce;--danger:#ffb1b5;color-scheme:dark}
@@ -426,6 +432,14 @@ $("confirmCancel").addEventListener("click",()=>{confirmAction=null;$("confirmDi
 $("confirmDialog").addEventListener("cancel",()=>{confirmAction=null});
 $("confirmOk").addEventListener("click",()=>{const fn=confirmAction;confirmAction=null;$("confirmDialog").close();if(fn)fn()});
 showHome();
+if(typeof navigator!=="undefined"&&"serviceWorker" in navigator){
+  navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(registration=>{
+    window.addEventListener("online",()=>registration.update().catch(()=>{}));
+    document.addEventListener("visibilitychange",()=>{
+      if(document.visibilityState==="visible")registration.update().catch(()=>{});
+    });
+  }).catch(error=>console.warn("Conga: no se pudo preparar el acceso sin conexión.",error));
+}
 </script>
 </body>
 </html>

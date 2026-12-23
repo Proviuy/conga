@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Conga · Marcador",
+  "short_name": "Conga",
+  "description": "Marcador digital para tus partidas de Conga.",
+  "lang": "es-UY",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101c37",
+  "theme_color": "#101c37",
+  "icons": [
+    {"src": "./assets/conga-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "./assets/conga-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
