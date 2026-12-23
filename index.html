@@ -53,13 +53,7 @@ main{max-width:1120px;margin:0 auto;padding:36px 25px 60px}
 .game-head h1{font-size:29px;letter-spacing:-.045em;line-height:1.15}
 .score-panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 48px #0002;overflow:hidden}
 .table-scroll{overflow-x:auto;width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
-.scroll-guide{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;background:var(--field);border-bottom:1px solid var(--line);color:var(--yellow-light)}
-.scroll-guide span{font-size:12px;font-weight:650;text-align:center;line-height:1.3}
-.scroll-arrow{display:grid;place-items:center;width:38px;height:35px;flex-shrink:0;padding:0;border:1px solid #65748c;border-radius:8px;background:#243453;color:var(--yellow);font-size:23px;line-height:1}
-.scroll-arrow:disabled{opacity:.28}
-.scroll-arrow:hover:not(:disabled){background:#364967;border-color:var(--yellow)}
-.table-scroll:focus-visible{outline:2px solid var(--yellow);outline-offset:-2px}
-table{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;text-align:center;font-variant-numeric:tabular-nums}
+table{min-width:var(--table-min,335px);border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;text-align:center;font-variant-numeric:tabular-nums}
 thead{color:var(--yellow)}
 thead th{background:#223454;font-size:14px;font-weight:700;line-height:1.3;padding:16px 9px;overflow-wrap:anywhere}
 th,td{border-bottom:1px solid var(--line);padding:14px 10px;vertical-align:middle}
@@ -86,6 +80,9 @@ tfoot th{background:var(--yellow);color:#18223e;font-size:19px;font-weight:800;p
 tfoot th:first-child{font-size:14px;font-weight:900;background:var(--yellow)}
 .action-cell{padding-left:4px;padding-right:7px}
 .row-actions{display:flex;align-items:center;justify-content:center;gap:5px}
+.round-menu{display:none}
+#roundActionsDialog .round-options{display:grid;gap:10px}
+#roundActionsDialog .round-options .btn{width:100%}
 .mini{border:1px solid #536584;background:transparent;color:#d0daef;border-radius:8px;min-height:33px;min-width:33px;padding:4px 6px;font-size:12px;line-height:1.2}
 .mini:hover:not(:disabled){background:#314664;color:#fff}
 .mini.delete{font-size:21px;line-height:1}
@@ -152,6 +149,34 @@ tfoot .eliminated-total{color:#813745;background:#e7c580}
 .rejoin-to{color:#a6b5ce;display:block;font-size:10px;font-weight:500}
 #rejoinHelpDialog{width:min(92vw,420px)}
 #rejoinHelpDialog p{font-size:15px;color:var(--muted);line-height:1.6}
+/* Marcador compacto: los cuatro jugadores permanecen visibles en el celular. */
+@media(max-width:760px){
+  main{width:100%;min-width:0;padding:20px 10px 45px}
+  .score-panel,#roundForm,.table-scroll{width:100%;min-width:0}
+  .table-scroll.fit-scroll{overflow-x:hidden}
+  .fit-table{width:100%;min-width:0}
+  .fit-table tr> :last-child{display:none}
+  .fit-table th:first-child,.fit-table td:first-child{width:50px;padding-left:4px;padding-right:4px;text-align:center;position:static;font-size:12px}
+  .fit-table thead th{font-size:clamp(11px,3.25vw,13px);padding:11px 3px;line-height:1.2}
+  .fit-table th,.fit-table td{padding:10px 3px;overflow-wrap:anywhere}
+  .fit-table tbody td{font-size:14px}
+  .fit-table .active-row td{padding:7px 3px}
+  .fit-table .score-input{width:100%;min-width:0;max-width:115px;min-height:44px;padding:7px 2px;font-size:16px}
+  .fit-table tfoot th{font-size:clamp(14px,4.2vw,18px);padding:13px 3px}
+  .fit-table tfoot th:first-child{font-size:10px;font-weight:850}
+  .fit-table .has-round-menu .round-number{display:none}
+  .fit-table .round-menu{display:inline-flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:34px;padding:3px 0;font-size:12px;white-space:nowrap;gap:1px}
+  .fit-table .round-menu .round-more{font-weight:700;color:var(--muted);font-size:12px}
+  .fit-table .player-status{font-size:10px;line-height:1.2}
+  .fit-table .rejoin-controls{flex-wrap:wrap;gap:4px}
+  .fit-table .rejoin-btn{padding:4px 2px;font-size:10px;min-height:31px;max-width:100%;overflow-wrap:anywhere}
+  .fit-table .help-circle{width:24px;height:24px}
+  .fit-table .rejoin-history th:first-child{font-size:10px}
+  .fit-table .rejoin-to{font-size:9px}
+  .fit-table .round-state{font-size:9px;overflow-wrap:anywhere}
+  .panel-actions{padding:10px;gap:8px}
+  .panel-actions .btn{min-width:0;min-height:44px;white-space:normal;text-align:center;line-height:1.25;font-size:clamp(12px,3.6vw,15px);padding:10px 7px}
+}
 </style>
 </head>
 <body>
@@ -172,12 +197,7 @@ tfoot .eliminated-total{color:#813745;background:#e7c580}
 <div class="game-head"><div class="game-title-group"><h1 id="gameTitle">Marcador</h1></div><button class="btn subtle small" id="renameBtn" type="button">Editar nombres</button></div>
 <section class="score-panel" aria-label="Tabla de puntuaciones">
 <form id="roundForm">
-<div class="scroll-guide" id="scrollGuide" hidden>
-<button class="scroll-arrow" id="scrollPrev" type="button" aria-label="Ver columnas anteriores" aria-controls="tableScroll">‹</button>
-<span>Deslizá para ver toda la tabla</span>
-<button class="scroll-arrow" id="scrollNext" type="button" aria-label="Ver más columnas" aria-controls="tableScroll">›</button>
-</div>
-<div class="table-scroll" id="tableScroll" role="region" aria-label="Tabla de puntuaciones desplazable" tabindex="-1">
+<div class="table-scroll" id="tableScroll">
 <table id="scoreTable" aria-label="Puntuaciones por ronda">
 <thead id="tableHead"></thead>
 <tbody id="tableBody"></tbody>
@@ -204,6 +224,13 @@ tfoot .eliminated-total{color:#813745;background:#e7c580}
 <p class="warning" id="overwriteWarning" hidden>Si empezás una partida nueva, se reemplazará la anterior.</p>
 <div class="dialog-btns"><button class="btn secondary" id="setupCancel" type="button">Cancelar</button><button class="btn" id="startGame" type="submit">Empezar partida</button></div>
 </form>
+</dialog>
+<dialog id="roundActionsDialog" aria-labelledby="roundActionsTitle">
+<div class="dialog-head"><h2 id="roundActionsTitle">Ronda</h2><button class="close" id="roundActionsClose" type="button" aria-label="Cerrar">×</button></div>
+<div class="round-options">
+<button class="btn secondary" id="roundMenuEdit" type="button">Editar ronda</button>
+<button class="btn danger" id="roundMenuDelete" type="button">Eliminar ronda</button>
+</div>
 </dialog>
 <dialog id="confirmDialog">
 <div class="dialog-head"><h2 id="confirmTitle">Eliminar ronda</h2></div>
@@ -345,29 +372,28 @@ $("setupClose").addEventListener("click",()=>$("setupDialog").close());
 $("setupCancel").addEventListener("click",()=>$("setupDialog").close());
 $("addPlayer").addEventListener("click",()=>{if(setupMode==="new"&&setupDraft.length<MAX_PLAYERS){setupDraft.push("");renderSetup();$("nameFields").lastChild.querySelector("input").focus()}});
 $("setupForm").addEventListener("submit",event=>{event.preventDefault();const names=setupDraft.map((name,i)=>name.trim()||"Jugador "+(i+1));if(setupMode==="new"){if(names.length<2||names.length>MAX_PLAYERS)return;state={...initial(),players:names,draft:names.map(()=>"")};$("setupDialog").close();save();showGame()}else{state.players=names;$("setupDialog").close();save();renderTable();toast("Nombres actualizados")}});
-function updateScrollGuide(){
- const scroll=$("tableScroll"),max=Math.max(0,scroll.scrollWidth-scroll.clientWidth);
- const overflow=max>2;
- $("scrollGuide").hidden=!overflow;
- $("scrollPrev").disabled=!overflow||scroll.scrollLeft<=2;
- $("scrollNext").disabled=!overflow||scroll.scrollLeft>=max-2;
- scroll.tabIndex=overflow?0:-1;
+let menuRound=null;
+function beginEdit(i){
+ const result=evaluate();
+ if(result.finished||editIndex!==null||i<0||i>=state.rounds.length)return;
+ editIndex=i;editDraft=state.rounds[i].map(n=>n===null?"":String(n));renderTable();
+ const first=result.eligibleRows[i]?.[0];if(first!==undefined)$("scoreInput"+first)?.focus()
 }
-function shiftScoreTable(direction){
- const scroll=$("tableScroll"),reduce=typeof window.matchMedia==="function"&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
- scroll.scrollBy({left:direction*Math.max(90,Math.floor(scroll.clientWidth*.72)),behavior:reduce?"auto":"smooth"});
+function openRoundActions(i){
+ if(evaluate().finished||editIndex!==null||i<0||i>=state.rounds.length)return;
+ menuRound=i;$("roundActionsTitle").textContent="Ronda "+(i+1);$("roundActionsDialog").showModal()
 }
-$("tableScroll").addEventListener("scroll",updateScrollGuide,{passive:true});
-$("scrollPrev").addEventListener("click",()=>shiftScoreTable(-1));
-$("scrollNext").addEventListener("click",()=>shiftScoreTable(1));
-if(typeof window.addEventListener==="function")window.addEventListener("resize",updateScrollGuide);
-if(typeof ResizeObserver!=="undefined"){
- const observer=new ResizeObserver(updateScrollGuide);observer.observe($("tableScroll"));
-}
+function closeRoundActions(){menuRound=null;$("roundActionsDialog").close()}
+$("roundActionsClose").addEventListener("click",closeRoundActions);
+$("roundActionsDialog").addEventListener("cancel",()=>{menuRound=null});
+$("roundMenuEdit").addEventListener("click",()=>{const i=menuRound;closeRoundActions();if(i!==null)beginEdit(i)});
+$("roundMenuDelete").addEventListener("click",()=>{const i=menuRound;closeRoundActions();if(i!==null)confirmDelete(i)});
 function renderTable(){
 const result=evaluate(),editing=editIndex!==null&&!result.finished,pcount=state.players.length;
 const hasReengage=playerIndexes().some(i=>canReengage(result,i));
-$("scoreTable").style.minWidth=Math.max(335,174+pcount*(hasReengage?128:90))+"px";
+$("scoreTable").className=pcount<=MAX_PLAYERS?"fit-table":"legacy-table";
+$("tableScroll").className=pcount<=MAX_PLAYERS?"table-scroll fit-scroll":"table-scroll";
+$("scoreTable").style.setProperty("--table-min",Math.max(335,174+pcount*(hasReengage?128:90))+"px");
 $("gameTitle").textContent=result.finished?"Partida finalizada":"Marcador";
 $("renameBtn").hidden=result.finished;
 const head=$("tableHead"),body=$("tableBody"),foot=$("tableFoot");
@@ -393,12 +419,18 @@ const act=el("th");act.scope="col";act.setAttribute("aria-label","Acciones por r
 state.rounds.forEach((row,i)=>{
  const eligible=result.eligibleRows[i]||[];
  if(editing&&editIndex===i){body.append(inputRow(i,editDraft,false,true,eligible));appendReengagementRow(body,result,i);return}
- const tr=el("tr"),label=el("th","",String(i+1));label.scope="row";tr.append(label);
+ const tr=el("tr"),label=el("th",result.finished?"":"has-round-menu");label.scope="row";
+ label.append(el("span","round-number",String(i+1)));
+ if(!result.finished){
+   const menu=button(String(i+1),"mini round-menu",()=>openRoundActions(i),"Opciones de la ronda "+(i+1));
+   menu.append(el("span","round-more","⋯"));menu.disabled=editing;label.append(menu)
+ }
+ tr.append(label);
  row.forEach((n,j)=>tr.append(el("td",eligible.includes(j)&&n!==null?"":"inactive-cell",eligible.includes(j)&&n!==null?String(n):"—")));
  const td=el("td","action-cell");
  if(!result.finished){
    const actions=el("div","row-actions");
-   const edit=button("Editar","mini",()=>{editIndex=i;editDraft=state.rounds[i].map(n=>n===null?"":String(n));renderTable();const first=eligible[0];if(first!==undefined)$("scoreInput"+first)?.focus()},"Editar ronda "+(i+1));
+   const edit=button("Editar","mini",()=>beginEdit(i),"Editar ronda "+(i+1));
    const del=button("×","mini delete",()=>confirmDelete(i),"Eliminar ronda "+(i+1));edit.disabled=editing;del.disabled=editing;
    actions.append(edit,del);td.append(actions)
  }
@@ -408,8 +440,7 @@ if(!result.finished)body.append(inputRow(state.rounds.length,state.draft,editing
 const total=el("tr"),t=el("th","","TOTAL");t.scope="row";total.append(t);result.points.forEach((n,i)=>total.append(el("th",result.out[i]!==null&&!result.winners.includes(i)?"eliminated-total":"",String(n))));total.append(el("th"));foot.append(total);
 $("finishRound").hidden=result.finished;$("finishRound").textContent=editing?"Guardar cambios":"Terminar ronda";
 $("finalizeGame").hidden=result.finished||editing;$("finalizeGame").disabled=state.rounds.length===0;
-$("viewWinner").hidden=!result.finished;$("cancelEdit").hidden=!editing;$("entryError").hidden=true;
-updateScrollGuide()
+$("viewWinner").hidden=!result.finished;$("cancelEdit").hidden=!editing;$("entryError").hidden=true
 }
 function appendReengagementRow(body,result,index){
  const entries=result.adjustments.filter(e=>e.round===index+1);if(!entries.length)return;
@@ -419,7 +450,7 @@ function appendReengagementRow(body,result,index){
 }
 function inputRow(index,values,disabled,isEdit,eligible){
  const row=el("tr","active-row"+(disabled?" paused":"")),label=el("th","",String(index+1));label.scope="row";
- label.append(el("span","round-state",isEdit?"Editando":disabled?"Pendiente":"En juego"));row.append(label);
+ if(isEdit||disabled)label.append(el("span","round-state",isEdit?"Editando":"Pendiente"));row.append(label);
  state.players.forEach((name,i)=>{
    const td=el("td",eligible.includes(i)?"":"inactive-cell");
    if(!eligible.includes(i)){td.textContent="—";row.append(td);return}
