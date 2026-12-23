@@ -8,6 +8,10 @@ Anotá los puntos de cada ronda, seguí el resultado de la partida y descubrí q
 
 Disponible desde el navegador, tanto en celular como en computadora. No requiere instalar nada ni crear una cuenta.
 
+## 🔄 Reenganche activo
+
+La regla del reenganche está disponible en la app: un jugador eliminado puede reincorporarse con el puntaje más alto de los jugadores que siguen en partida. **Solo se permite un reenganche por jugador durante cada partida.**
+
 ## ¿Por qué hice esto?
 
 Cada fin de semana voy a visitar a mi abuela y tenemos una tradición: jugar a la Conga juntos.
