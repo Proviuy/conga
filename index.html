@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="es-UY">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101c37">
+<title>Conga · Marcador</title>
+<style>
+:root{--bg:#101c37;--bg-deep:#0b142b;--panel:#172644;--panel-alt:#1b2c4c;--field:#0f1c37;--line:#324361;--yellow:#f5ce50;--yellow-light:#ffe18a;--ink:#f8f9fd;--muted:#a6b5ce;--danger:#ffb1b5;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+body{min-height:100vh}
+button,input{font:inherit}
+button{cursor:pointer;transition:background .15s,border-color .15s,transform .15s,box-shadow .15s;touch-action:manipulation}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yellow-light);outline-offset:3px}
+h1,h2,p{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:11px 18px;border:1px solid transparent;border-radius:12px;background:var(--yellow);color:#17203a;font-weight:750;white-space:nowrap}
+.btn:hover:not(:disabled){background:#ffdf75;box-shadow:0 4px 14px #f5ce5018}
+.btn.secondary{background:transparent;color:var(--ink);border-color:#60718e}
+.btn.secondary:hover:not(:disabled){background:#253854;border-color:#9baccc;box-shadow:none}
+.btn.subtle{background:transparent;border-color:var(--line);color:var(--muted);box-shadow:none}
+.btn.subtle:hover:not(:disabled){color:var(--ink);background:#253854}
+.btn.danger{background:#752f41;color:#fff;border-color:#b05665}
+.btn.danger:hover:not(:disabled){background:#923e51}
+.btn.small{min-height:37px;padding:7px 12px;font-size:13px;border-radius:9px}
+#home{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:32px 22px;background:radial-gradient(ellipse at 50% 34%,#263b65 0%,var(--bg) 51%,var(--bg-deep) 100%)}
+.home-inner{width:min(100%,355px);text-align:center;padding:0 0 49px}
+.wordmark{color:var(--yellow);font-family:Georgia,"Times New Roman",serif;font-weight:bold;letter-spacing:-.085em;line-height:1;font-size:clamp(78px,17vw,112px);margin:0 10px 43px 0;text-shadow:0 4px 0 #9b7d2a33}
+.home-actions{display:grid;gap:13px}
+.home-actions .btn{min-height:58px;font-size:16px;border-radius:14px}
+.home-actions .btn.secondary{border-color:#8290ab;color:#e9eef7;background:#192945a6}
+.home-actions .btn.secondary:hover:not(:disabled){background:#2b4067}
+.home-actions .btn.secondary:disabled{background:transparent}
+header{border-bottom:1px solid #2b3b57;background:#0d1830}
+.nav{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 25px}
+.nav-brand{color:var(--yellow);font-family:Georgia,"Times New Roman",serif;font-size:36px;font-weight:bold;line-height:1.05;letter-spacing:-2.7px}
+.nav-actions{display:flex;align-items:center;gap:12px}
+.save-status{color:var(--muted);font-size:12px;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.save-status:before{content:"";width:7px;height:7px;border-radius:50%;background:#a1c9a6}
+.save-status.warn{color:var(--yellow-light)}
+.save-status.warn:before{background:var(--yellow)}
+main{max-width:1120px;margin:0 auto;padding:36px 25px 60px}
+.game-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.game-head h1{font-size:29px;letter-spacing:-.045em;line-height:1.15}
+.score-panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 48px #0002;overflow:hidden}
+.table-scroll{overflow-x:auto;width:100%;overscroll-behavior-x:contain}
+table{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;text-align:center;font-variant-numeric:tabular-nums}
+thead{color:var(--yellow)}
+thead th{background:#223454;font-size:14px;font-weight:700;line-height:1.3;padding:16px 9px;overflow-wrap:anywhere}
+th,td{border-bottom:1px solid var(--line);padding:14px 10px;vertical-align:middle}
+th:first-child,td:first-child{width:102px;text-align:left;padding-left:18px;position:sticky;left:0;z-index:1}
+thead th:first-child{background:#223454}
+tbody th:first-child,tbody td:first-child{background:var(--panel)}
+tbody tr:nth-child(even) th:first-child,tbody tr:nth-child(even) td:first-child{background:var(--panel-alt)}
+thead th:last-child{width:93px}
+tbody tr:nth-child(even){background:var(--panel-alt)}
+tbody th{font-weight:600;font-size:13px;color:var(--muted)}
+tbody td{font-size:16px;font-weight:650}
+tbody .active-row{background:#29394c}
+tbody .active-row th:first-child{background:#29394c;color:var(--yellow)}
+tbody .active-row td{padding:10px 7px}
+.round-state{display:block;font-size:10px;color:#d6bd68;margin-top:2px;font-weight:600}
+.score-input{display:block;width:min(100%,115px);min-height:45px;margin:0 auto;padding:9px 3px;background:var(--field);border:1px solid #9b894a;border-radius:9px;color:var(--ink);text-align:center;font-size:18px;font-weight:700;appearance:textfield;-moz-appearance:textfield}
+.score-input::-webkit-inner-spin-button,.score-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.score-input:focus{border-color:var(--yellow);outline:2px solid #f5ce5060;outline-offset:0}
+.score-input::placeholder{color:#7887a1;font-weight:500}
+.active-row.paused{background:#1a2946}
+.active-row.paused th:first-child{background:#1a2946;color:var(--muted)}
+.active-row.paused .score-input{opacity:.6;border-color:var(--line)}
+tfoot th{background:var(--yellow);color:#18223e;font-size:19px;font-weight:800;padding:15px 8px;border:0}
+tfoot th:first-child{font-size:14px;font-weight:900;background:var(--yellow)}
+.action-cell{padding-left:4px;padding-right:7px}
+.row-actions{display:flex;align-items:center;justify-content:center;gap:5px}
+.mini{border:1px solid #536584;background:transparent;color:#d0daef;border-radius:8px;min-height:33px;min-width:33px;padding:4px 6px;font-size:12px;line-height:1.2}
+.mini:hover:not(:disabled){background:#314664;color:#fff}
+.mini.delete{font-size:21px;line-height:1}
+.mini.delete:hover:not(:disabled){background:#482c42;border-color:#ac6a7a;color:#ffb1b5}
+.panel-actions{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:18px}
+.panel-actions .btn{min-width:166px}
+#entryError{color:var(--danger);font-size:13px;margin-right:auto}
+dialog{background:var(--panel);border:1px solid #425675;color:var(--ink);border-radius:20px;box-shadow:0 24px 90px #0007;width:min(92vw,460px);max-height:88dvh;overflow:auto;padding:25px}
+dialog::backdrop{background:#050c1ab8;backdrop-filter:blur(4px)}
+.dialog-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:21px}
+.dialog-head h2{font-size:25px;letter-spacing:-.035em}
+.close{border:1px solid var(--line);border-radius:9px;min-width:35px;min-height:35px;font-size:24px;line-height:1;padding:0;background:transparent;color:var(--muted)}
+.close:hover{background:#2d4261;color:#fff}
+.names{display:grid;gap:10px}
+.name-row{display:flex;align-items:center;gap:9px}
+.player-number{height:36px;width:36px;flex-shrink:0;border-radius:10px;background:#f5ce501b;color:var(--yellow);border:1px solid #f5ce5040;display:grid;place-items:center;font-weight:800;font-size:13px}
+.name-row input{min-width:0;flex:1;background:var(--field);border:1px solid #52627f;color:var(--ink);border-radius:10px;min-height:46px;padding:10px 12px}
+.name-row input::placeholder{color:#9aaac1}
+.name-row .remove{font-size:20px;width:34px;padding:0;min-height:35px}
+.add-player{width:100%;margin-top:12px}
+.dialog-btns{display:flex;justify-content:flex-end;gap:9px;margin-top:23px}
+.dialog-btns .btn{flex:1}
+.warning,.dialog-text{font-size:13px;margin-top:15px;color:var(--muted)}
+.warning{color:var(--yellow-light)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#263c60;color:var(--ink);border:1px solid #627899;border-radius:11px;box-shadow:0 10px 32px #0004;z-index:7;padding:11px 19px;max-width:90vw;text-align:center;font-size:14px}
+@media(max-width:650px){.nav{padding:14px 16px}.nav-brand{font-size:32px}.nav-actions{gap:9px}.save-status{font-size:0;gap:0}.save-status:before{width:9px;height:9px}main{padding:23px 12px 45px}.game-head{margin-bottom:13px}.game-head h1{font-size:24px}.score-panel{border-radius:14px}thead th{font-size:13px;padding:13px 7px}th,td{padding:12px 6px}th:first-child,td:first-child{width:81px;padding-left:10px}thead th:last-child{width:80px}.score-input{min-height:43px;font-size:16px}.mini{min-width:28px;min-height:31px;font-size:11px}.panel-actions{padding:12px;flex-wrap:wrap}.panel-actions .btn{flex:1;min-width:0}#entryError{width:100%}.dialog-btns{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<section id="home" aria-label="Inicio">
+<div class="home-inner">
+<h1 class="wordmark">Conga</h1>
+<div class="home-actions">
+<button class="btn" id="newGame" type="button">Nueva partida</button>
+<button class="btn secondary" id="resume" type="button" disabled>Retomar partida anterior</button>
+</div>
+</div>
+</section>
+<div id="game" hidden>
+<header>
+<div class="nav"><span class="nav-brand">Conga</span><div class="nav-actions"><span class="save-status" id="saveStatus" title="Guardado automático" role="status">Guardado automático</span><button class="btn secondary small" id="goHome" type="button">← Inicio</button></div></div>
+</header>
+<main>
+<div class="game-head"><h1>Marcador</h1><button class="btn subtle small" id="renameBtn" type="button">Editar nombres</button></div>
+<section class="score-panel" aria-label="Tabla de puntuaciones">
+<form id="roundForm">
+<div class="table-scroll" id="tableScroll">
+<table id="scoreTable" aria-label="Puntuaciones por ronda">
+<thead id="tableHead"></thead>
+<tbody id="tableBody"></tbody>
+<tfoot id="tableFoot"></tfoot>
+</table>
+</div>
+<div class="panel-actions">
+<div id="entryError" role="alert" hidden></div>
+<button class="btn secondary" id="cancelEdit" type="button" hidden>Cancelar edición</button>
+<button class="btn" id="finishRound" type="submit">Terminar ronda</button>
+</div>
+</form>
+</section>
+</main>
+</div>
+<dialog id="setupDialog">
+<form id="setupForm">
+<div class="dialog-head"><h2 id="setupTitle">Nueva partida</h2><button class="close" id="setupClose" type="button" aria-label="Cerrar">×</button></div>
+<div class="names" id="nameFields"></div>
+<button class="btn secondary add-player" id="addPlayer" type="button">+ Añadir jugador</button>
+<p class="warning" id="overwriteWarning" hidden>Si empezás una partida nueva, se reemplazará la anterior.</p>
+<div class="dialog-btns"><button class="btn secondary" id="setupCancel" type="button">Cancelar</button><button class="btn" id="startGame" type="submit">Empezar partida</button></div>
+</form>
+</dialog>
+<dialog id="confirmDialog">
+<div class="dialog-head"><h2 id="confirmTitle">Eliminar ronda</h2></div>
+<p class="dialog-text" id="confirmText"></p>
+<div class="dialog-btns"><button class="btn secondary" id="confirmCancel" type="button">Cancelar</button><button class="btn danger" id="confirmOk" type="button">Eliminar</button></div>
+</dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const KEY="conga_marcador_v1";
+const MAX=999999;
+const validScore=n=>Number.isSafeInteger(n)&&(n===-10||(n>=0&&n<=MAX));
+const SCORE_ERROR="Ingresá −10 o un número entero de 0 en adelante.";
+function validateScore(input){input.setCustomValidity(input.value!==""&&!validScore(input.valueAsNumber)?SCORE_ERROR:"")}
+const initial=()=>({version:1,players:[],rounds:[],draft:[]});
+let state=initial(),storageOK=true,setupDraft=[],setupMode="new",editIndex=null,editDraft=[],confirmAction=null,toastTimer=0;
+function validState(v){return v&&v.version===1&&Array.isArray(v.players)&&v.players.length>=2&&v.players.length<=16&&v.players.every(n=>typeof n==="string"&&n.trim()&&n.length<=32)&&Array.isArray(v.rounds)&&v.rounds.every(r=>Array.isArray(r)&&r.length===v.players.length&&r.every(n=>Number.isSafeInteger(n)&&n>=-MAX&&n<=MAX))}
+function normalizedDraft(v,players){return Array.isArray(v)&&v.length===players.length?v.map(x=>typeof x==="string"&&/^-?\d{0,6}$/.test(x)?x:""):players.map(()=>"")}
+try{const raw=localStorage.getItem(KEY);if(raw){const saved=JSON.parse(raw);if(validState(saved)){state=saved;state.draft=normalizedDraft(saved.draft,saved.players)}}}catch(e){storageOK=false}
+function hasGame(){return state.players.length>=2}
+function updateStorage(){$("saveStatus").classList.toggle("warn",!storageOK);$("saveStatus").textContent=storageOK?"Guardado automático":"No se pudo guardar";$("saveStatus").title=storageOK?"Guardado automático en este navegador":"Este navegador no permitió guardar la partida";$("resume").disabled=!hasGame()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true}catch(e){storageOK=false}updateStorage()}
+function el(tag,cls,text){const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node}
+function button(text,cls,fn,label){const node=el("button",cls,text);node.type="button";node.addEventListener("click",fn);if(label){node.setAttribute("aria-label",label);node.title=label}return node}
+function toast(text){clearTimeout(toastTimer);$("toast").textContent=text;$("toast").hidden=false;toastTimer=setTimeout(()=>$("toast").hidden=true,2200)}
+function totals(){return state.players.map((_,i)=>state.rounds.reduce((sum,row)=>sum+row[i],0))}
+function showHome(){editIndex=null;editDraft=[];$("game").hidden=true;$("home").hidden=false;updateStorage()}
+function showGame(){if(!hasGame())return;$("home").hidden=true;$("game").hidden=false;editIndex=null;editDraft=[];renderTable();updateStorage();window.scrollTo(0,0)}
+function showSetup(mode){setupMode=mode;setupDraft=mode==="new"?["",""]:state.players.slice();$("setupTitle").textContent=mode==="new"?"Nueva partida":"Editar nombres";$("startGame").textContent=mode==="new"?"Empezar partida":"Guardar cambios";$("overwriteWarning").hidden=mode!=="new"||!hasGame();$("addPlayer").hidden=mode!=="new";renderSetup();$("setupDialog").showModal()}
+function renderSetup(){const root=$("nameFields");root.replaceChildren();setupDraft.forEach((name,i)=>{const row=el("div","name-row");row.append(el("span","player-number",String(i+1)));const input=el("input");input.type="text";input.maxLength=32;input.placeholder="Jugador "+(i+1);input.value=name;input.setAttribute("aria-label","Nombre del jugador "+(i+1));input.addEventListener("input",()=>{setupDraft[i]=input.value});row.append(input);if(setupMode==="new"){const remove=button("−","btn subtle remove",()=>{setupDraft.splice(i,1);renderSetup()},"Quitar jugador "+(i+1));remove.disabled=setupDraft.length<=2;row.append(remove)}root.append(row)});$("addPlayer").disabled=setupDraft.length>=16}
+$("newGame").addEventListener("click",()=>showSetup("new"));
+$("resume").addEventListener("click",showGame);
+$("goHome").addEventListener("click",showHome);
+$("renameBtn").addEventListener("click",()=>showSetup("rename"));
+$("setupClose").addEventListener("click",()=>$("setupDialog").close());
+$("setupCancel").addEventListener("click",()=>$("setupDialog").close());
+$("addPlayer").addEventListener("click",()=>{if(setupDraft.length<16){setupDraft.push("");renderSetup();$("nameFields").lastChild.querySelector("input").focus()}});
+$("setupForm").addEventListener("submit",event=>{event.preventDefault();const names=setupDraft.map((name,i)=>name.trim()||"Jugador "+(i+1));if(setupMode==="new"){state={...initial(),players:names,draft:names.map(()=>"")};$("setupDialog").close();save();showGame()}else{state.players=names;$("setupDialog").close();save();renderTable();toast("Nombres actualizados")}});
+function renderTable(){
+const editing=editIndex!==null,pcount=state.players.length;
+$("scoreTable").style.minWidth=Math.max(335,174+pcount*90)+"px";
+const head=$("tableHead"),body=$("tableBody"),foot=$("tableFoot");
+head.replaceChildren();body.replaceChildren();foot.replaceChildren();
+const header=el("tr");
+const r=el("th","","Ronda");r.scope="col";header.append(r);
+state.players.forEach(n=>{const th=el("th","",n);th.scope="col";header.append(th)});
+const act=el("th");act.scope="col";act.setAttribute("aria-label","Acciones por ronda");header.append(act);head.append(header);
+state.rounds.forEach((row,i)=>{
+if(editIndex===i){body.append(inputRow(i,editDraft,false,true));return}
+const tr=el("tr");const label=el("th","",String(i+1));label.scope="row";tr.append(label);row.forEach(n=>tr.append(el("td","",String(n))));
+const td=el("td","action-cell"),actions=el("div","row-actions");
+const edit=button("Editar","mini",()=>{editIndex=i;editDraft=state.rounds[i].map(String);renderTable();$("scoreInput0").focus()},"Editar ronda "+(i+1));
+const del=button("×","mini delete",()=>confirmDelete(i),"Eliminar ronda "+(i+1));edit.disabled=editing;del.disabled=editing;actions.append(edit,del);td.append(actions);tr.append(td);body.append(tr)
+});
+body.append(inputRow(state.rounds.length,state.draft,editing,false));
+const total=el("tr");const t=el("th","","TOTAL");t.scope="row";total.append(t);totals().forEach(n=>total.append(el("th","",String(n))));total.append(el("th"));foot.append(total);
+$("finishRound").textContent=editing?"Guardar cambios":"Terminar ronda";$("cancelEdit").hidden=!editing;$("entryError").hidden=true
+}
+function inputRow(index,values,disabled,isEdit){
+const row=el("tr","active-row"+(disabled?" paused":""));const label=el("th","",String(index+1));label.scope="row";
+label.append(el("span","round-state",isEdit?"Editando":disabled?"Pendiente":"En juego"));row.append(label);
+state.players.forEach((name,i)=>{
+const td=el("td"),input=el("input","score-input");
+input.type="number";input.inputMode="text";input.min="-10";input.max=String(MAX);input.step="1";input.required=!disabled;input.disabled=disabled;input.autocomplete="off";input.placeholder="—";input.value=values[i]??"";input.id=disabled?"pendingInput"+i:"scoreInput"+i;input.setAttribute("aria-label","Puntos de "+name+", ronda "+(index+1));
+validateScore(input);input.addEventListener("input",()=>{validateScore(input);values[i]=input.value;$("entryError").hidden=true;if(!isEdit)save()});
+input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(!input.reportValidity())return;const next=$("scoreInput"+(i+1));if(next)next.focus();else $("finishRound").focus()}});
+td.append(input);row.append(td)
+});row.append(el("td"));return row
+}
+$("roundForm").addEventListener("submit",e=>{
+e.preventDefault();
+const vals=state.players.map((_,i)=>$("scoreInput"+i).valueAsNumber);
+if(vals.some(v=>!validScore(v))){$("entryError").textContent=SCORE_ERROR; $("entryError").hidden=false;return}
+if(editIndex===null){state.rounds.push(vals);state.draft=state.players.map(()=>"");toast("Ronda "+state.rounds.length+" guardada")}else{state.rounds[editIndex]=vals;editIndex=null;editDraft=[];toast("Ronda actualizada")}
+save();renderTable()
+});
+$("cancelEdit").addEventListener("click",()=>{editIndex=null;editDraft=[];renderTable()});
+function confirmDelete(i){$("confirmTitle").textContent="¿Eliminar ronda "+(i+1)+"?";$("confirmText").textContent="Los puntos de esta ronda se descontarán del total.";confirmAction=()=>{state.rounds.splice(i,1);editIndex=null;editDraft=[];save();renderTable();toast("Ronda eliminada")};$("confirmDialog").showModal()}
+$("confirmCancel").addEventListener("click",()=>{confirmAction=null;$("confirmDialog").close()});
+$("confirmDialog").addEventListener("cancel",()=>{confirmAction=null});
+$("confirmOk").addEventListener("click",()=>{const fn=confirmAction;confirmAction=null;$("confirmDialog").close();if(fn)fn()});
+showHome();
+</script>
+</body>
+</html>
