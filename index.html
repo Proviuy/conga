@@ -172,7 +172,7 @@ tfoot .eliminated-total{color:#813745;background:#e7c580}
   .fit-table tfoot th:first-child{font-size:10px;font-weight:850}
   .fit-table .has-round-menu .round-number{display:none}
   .fit-table .round-menu{display:inline-flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:34px;padding:3px 0;font-size:12px;white-space:nowrap;gap:1px}
-  .fit-table .round-menu .round-more{font-weight:700;color:var(--muted);font-size:12px}
+  .fit-table .round-menu .round-pencil{font-weight:700;color:var(--muted);font-size:14px;line-height:1}
   .fit-table .player-status{font-size:10px;line-height:1.2}
   .fit-table .rejoin-controls{flex-wrap:wrap;gap:4px}
   .fit-table .rejoin-btn{padding:4px 2px;font-size:10px;min-height:31px;max-width:100%;overflow-wrap:anywhere}
@@ -429,7 +429,7 @@ state.rounds.forEach((row,i)=>{
  label.append(el("span","round-number",String(i+1)));
  if(!result.finished){
    const menu=button(String(i+1),"mini round-menu",()=>openRoundActions(i),"Opciones de la ronda "+(i+1));
-   menu.append(el("span","round-more","⋯"));menu.disabled=editing;label.append(menu)
+   const pencil=el("span","round-pencil","✎");pencil.setAttribute("aria-hidden","true");menu.append(pencil);menu.disabled=editing;label.append(menu)
  }
  tr.append(label);
  row.forEach((n,j)=>tr.append(el("td",eligible.includes(j)&&n!==null?"":"inactive-cell",eligible.includes(j)&&n!==null?String(n):"—")));
