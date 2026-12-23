@@ -129,6 +129,9 @@ tfoot .eliminated-total{color:#813745;background:#e7c580}
 .help-circle:hover{background:#364967;border-color:var(--yellow)}
 .rejoin-btn{color:#16203a;background:var(--yellow);border:1px solid transparent;font-size:11px;font-weight:750;padding:5px 6px;min-height:27px;max-width:100%;border-radius:7px;margin:6px auto 0;display:block;white-space:normal;overflow-wrap:anywhere}
 .rejoin-btn:hover{background:var(--yellow-light)}
+.rejoin-controls{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:6px}
+.rejoin-controls .rejoin-btn{margin:0}
+.rejoin-controls .help-circle{width:24px;height:24px;font-size:14px}
 .player-status.rejoined{color:#aed7c0}
 .rejoin-history{background:#152a3c!important}
 .rejoin-history th:first-child{background:#152a3c!important;color:#b7e1c6;font-size:11px;overflow-wrap:anywhere}
@@ -153,7 +156,7 @@ tfoot .eliminated-total{color:#813745;background:#e7c580}
 <div class="nav"><span class="nav-brand">Conga</span><div class="nav-actions"><span class="save-status" id="saveStatus" title="Guardado automático" role="status">Guardado automático</span><button class="btn secondary small" id="goHome" type="button">← Inicio</button></div></div>
 </header>
 <main>
-<div class="game-head"><div class="game-title-group"><h1 id="gameTitle">Marcador</h1><button class="help-circle" id="rejoinHelp" type="button" title="¿Qué es el reenganche?" aria-label="¿Qué es el reenganche?">?</button></div><button class="btn subtle small" id="renameBtn" type="button">Editar nombres</button></div>
+<div class="game-head"><div class="game-title-group"><h1 id="gameTitle">Marcador</h1></div><button class="btn subtle small" id="renameBtn" type="button">Editar nombres</button></div>
 <section class="score-panel" aria-label="Tabla de puntuaciones">
 <form id="roundForm">
 <div class="table-scroll" id="tableScroll">
@@ -272,7 +275,6 @@ function reengage(i){
    save();renderTable();toast(state.players[i]+" se reenganchó con "+after.points[i]+" puntos")
  },"primary")
 }
-$("rejoinHelp").addEventListener("click",()=>$("rejoinHelpDialog").showModal());
 $("rejoinHelpClose").addEventListener("click",()=>$("rejoinHelpDialog").close());
 function totals(){return evaluate().points}
 function celebrate(){
@@ -323,7 +325,8 @@ $("addPlayer").addEventListener("click",()=>{if(setupDraft.length<16){setupDraft
 $("setupForm").addEventListener("submit",event=>{event.preventDefault();const names=setupDraft.map((name,i)=>name.trim()||"Jugador "+(i+1));if(setupMode==="new"){state={...initial(),players:names,draft:names.map(()=>"")};$("setupDialog").close();save();showGame()}else{state.players=names;$("setupDialog").close();save();renderTable();toast("Nombres actualizados")}});
 function renderTable(){
 const result=evaluate(),editing=editIndex!==null&&!result.finished,pcount=state.players.length;
-$("scoreTable").style.minWidth=Math.max(335,174+pcount*90)+"px";
+const hasReengage=playerIndexes().some(i=>canReengage(result,i));
+$("scoreTable").style.minWidth=Math.max(335,174+pcount*(hasReengage?128:90))+"px";
 $("gameTitle").textContent=result.finished?"Partida finalizada":"Marcador";
 $("renameBtn").hidden=result.finished;
 const head=$("tableHead"),body=$("tableBody"),foot=$("tableFoot");
@@ -336,7 +339,12 @@ state.players.forEach((n,i)=>{
  if(won)th.append(el("span","player-status won",result.winners.length>1?"Empate":"Ganador"));
  else if(out){
    th.append(el("span","player-status",result.used[i]?"Eliminado · sin reenganche":"Eliminado"));
-   if(canReengage(result,i))th.append(button("Reenganchar","rejoin-btn",()=>reengage(i),"Reenganchar a "+n))
+   if(canReengage(result,i)){
+     const controls=el("div","rejoin-controls");
+     controls.append(button("Reenganchar","rejoin-btn",()=>reengage(i),"Reenganchar a "+n),
+       button("?","help-circle",()=>$("rejoinHelpDialog").showModal(),"¿Qué es el reenganche?"));
+     th.append(controls)
+   }
  }else if(result.used[i])th.append(el("span","player-status rejoined","Reenganchó"));
  header.append(th)
 });
