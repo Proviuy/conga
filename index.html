@@ -122,6 +122,20 @@ tfoot .eliminated-total{color:#813745;background:#e7c580}
 .confetti-piece{position:absolute;left:var(--x);top:-20px;width:var(--w);height:var(--h);border-radius:2px;background:var(--c);opacity:.98;animation:confetti-fall var(--fall) var(--delay) ease-in forwards}
 @keyframes confetti-fall{0%{transform:translate(0,-4vh) rotate(0deg)}100%{transform:translate(var(--drift),112vh) rotate(var(--spin));opacity:.9}}
 @media(prefers-reduced-motion:reduce){.confetti-piece{animation:none;top:var(--y);opacity:.8}}
+
+/* Reenganche */
+.game-title-group{display:flex;align-items:center;gap:9px;min-width:0}
+.help-circle{display:grid;place-items:center;border:1px solid #8190ad;border-radius:50%;width:28px;height:28px;flex-shrink:0;background:#243453;color:var(--yellow-light);font-size:17px;font-weight:800;padding:0;line-height:1}
+.help-circle:hover{background:#364967;border-color:var(--yellow)}
+.rejoin-btn{color:#16203a;background:var(--yellow);border:1px solid transparent;font-size:11px;font-weight:750;padding:5px 6px;min-height:27px;max-width:100%;border-radius:7px;margin:6px auto 0;display:block;white-space:normal;overflow-wrap:anywhere}
+.rejoin-btn:hover{background:var(--yellow-light)}
+.player-status.rejoined{color:#aed7c0}
+.rejoin-history{background:#152a3c!important}
+.rejoin-history th:first-child{background:#152a3c!important;color:#b7e1c6;font-size:11px;overflow-wrap:anywhere}
+.rejoin-history td{font-weight:650;color:#b7e1c6;padding-top:8px;padding-bottom:8px;font-size:13px}
+.rejoin-to{color:#a6b5ce;display:block;font-size:10px;font-weight:500}
+#rejoinHelpDialog{width:min(92vw,420px)}
+#rejoinHelpDialog p{font-size:15px;color:var(--muted);line-height:1.6}
 </style>
 </head>
 <body>
@@ -139,7 +153,7 @@ tfoot .eliminated-total{color:#813745;background:#e7c580}
 <div class="nav"><span class="nav-brand">Conga</span><div class="nav-actions"><span class="save-status" id="saveStatus" title="Guardado automático" role="status">Guardado automático</span><button class="btn secondary small" id="goHome" type="button">← Inicio</button></div></div>
 </header>
 <main>
-<div class="game-head"><h1 id="gameTitle">Marcador</h1><button class="btn subtle small" id="renameBtn" type="button">Editar nombres</button></div>
+<div class="game-head"><div class="game-title-group"><h1 id="gameTitle">Marcador</h1><button class="help-circle" id="rejoinHelp" type="button" title="¿Qué es el reenganche?" aria-label="¿Qué es el reenganche?">?</button></div><button class="btn subtle small" id="renameBtn" type="button">Editar nombres</button></div>
 <section class="score-panel" aria-label="Tabla de puntuaciones">
 <form id="roundForm">
 <div class="table-scroll" id="tableScroll">
@@ -174,6 +188,10 @@ tfoot .eliminated-total{color:#813745;background:#e7c580}
 <p class="dialog-text" id="confirmText"></p>
 <div class="dialog-btns"><button class="btn secondary" id="confirmCancel" type="button">Cancelar</button><button class="btn danger" id="confirmOk" type="button">Eliminar</button></div>
 </dialog>
+<dialog id="rejoinHelpDialog" aria-labelledby="rejoinHelpTitle">
+<div class="dialog-head"><h2 id="rejoinHelpTitle">Reenganche</h2><button class="close" id="rejoinHelpClose" type="button" aria-label="Cerrar">×</button></div>
+<p>Si superás los 100 puntos, podés volver una sola vez con el puntaje más alto de los jugadores que siguen en partida. Debe haber al menos dos jugadores activos y hacerse antes de terminar la siguiente ronda.</p>
+</dialog>
 <div id="confetti" aria-hidden="true"></div>
 <dialog id="winnerDialog" aria-labelledby="winnerTitle">
 <span class="winner-mark" aria-hidden="true">🏆</span>
@@ -194,11 +212,16 @@ const MAX=999999;
 const validScore=n=>Number.isSafeInteger(n)&&(n===-10||(n>=0&&n<=MAX));
 const SCORE_ERROR="Ingresá −10 o un número entero de 0 en adelante.";
 function validateScore(input){input.setCustomValidity(input.value!==""&&!validScore(input.valueAsNumber)?SCORE_ERROR:"")}
-const initial=()=>({version:1,players:[],rounds:[],draft:[],manualFinished:false});
+const initial=()=>({version:1,players:[],rounds:[],draft:[],manualFinished:false,reengagements:[]});
 let state=initial(),storageOK=true,setupDraft=[],setupMode="new",editIndex=null,editDraft=[],confirmAction=null,toastTimer=0,confettiTimer=0;
 function validState(v){return v&&v.version===1&&Array.isArray(v.players)&&v.players.length>=2&&v.players.length<=16&&v.players.every(n=>typeof n==="string"&&n.trim()&&n.length<=32)&&Array.isArray(v.rounds)&&v.rounds.every(r=>Array.isArray(r)&&r.length===v.players.length&&r.every(n=>n===null||(Number.isSafeInteger(n)&&n>=-MAX&&n<=MAX)))}
 function normalizedDraft(v,players){return Array.isArray(v)&&v.length===players.length?v.map(x=>typeof x==="string"&&/^-?\d{0,6}$/.test(x)?x:""):players.map(()=>"")}
-try{const raw=localStorage.getItem(KEY);if(raw){const saved=JSON.parse(raw);if(validState(saved)){state=saved;state.draft=normalizedDraft(saved.draft,saved.players);state.manualFinished=saved.manualFinished===true}}}catch(e){storageOK=false}
+try{const raw=localStorage.getItem(KEY);if(raw){const saved=JSON.parse(raw);if(validState(saved)){state=saved;state.draft=normalizedDraft(saved.draft,saved.players);state.manualFinished=saved.manualFinished===true;state.reengagements=normalizeReengagements(saved.reengagements,saved.players.length,saved.rounds.length)}}}catch(e){storageOK=false}
+function normalizeReengagements(events,playerCount,roundCount){
+ if(!Array.isArray(events))return [];
+ const seen=new Set();
+ return events.filter(e=>e&&Number.isInteger(e.player)&&e.player>=0&&e.player<playerCount&&Number.isInteger(e.round)&&e.round>=1&&e.round<=roundCount&&!seen.has(e.player)&&(seen.add(e.player),true)).map(e=>({player:e.player,round:e.round}));
+}
 function hasGame(){return state.players.length>=2}
 function updateStorage(){$("saveStatus").classList.toggle("warn",!storageOK);$("saveStatus").textContent=storageOK?"Guardado automático":"No se pudo guardar";$("saveStatus").title=storageOK?"Guardado automático en este navegador":"Este navegador no permitió guardar la partida";$("resume").disabled=!hasGame()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true}catch(e){storageOK=false}updateStorage()}
@@ -208,25 +231,49 @@ function toast(text){clearTimeout(toastTimer);$("toast").textContent=text;$("toa
 
 const LIMIT=100;
 const playerIndexes=()=>state.players.map((_,i)=>i);
-function evaluate(rounds=state.rounds,manual=state.manualFinished){
- const points=state.players.map(()=>0),out=state.players.map(()=>null),eligibleRows=[],missing=[];
+function evaluate(rounds=state.rounds,manual=state.manualFinished,events=state.reengagements||[]){
+ const points=state.players.map(()=>0),out=state.players.map(()=>null),used=state.players.map(()=>false),eligibleRows=[],missing=[],adjustments=[],invalidReengagements=[];
  let auto=false,autoRound=null,autoWinners=[],lastActive=playerIndexes();
  const lowest=list=>list.length?list.filter(i=>points[i]===Math.min(...list.map(j=>points[j]))):[];
+ const eventsByRound=new Map();
+ events.forEach(e=>{if(!eventsByRound.has(e.round))eventsByRound.set(e.round,[]);eventsByRound.get(e.round).push(e)});
  rounds.forEach((row,r)=>{
    const eligible=auto?[]:playerIndexes().filter(i=>out[i]===null);
    eligibleRows.push(eligible);
-   if(auto)return;
+   const roundEvents=eventsByRound.get(r+1)||[];
+   if(auto){invalidReengagements.push(...roundEvents);return}
    lastActive=eligible;
    eligible.forEach(i=>{if(row[i]===null||row[i]===undefined){missing.push([r,i]);return} points[i]+=row[i]});
    eligible.forEach(i=>{if(points[i]>LIMIT)out[i]=r+1});
+   roundEvents.forEach(e=>{
+     const i=e.player,remaining=playerIndexes().filter(j=>out[j]===null);
+     if(out[i]!==r+1||used[i]||remaining.length<2){invalidReengagements.push(e);return}
+     const before=points[i],after=Math.max(...remaining.map(j=>points[j]));
+     points[i]=after;out[i]=null;used[i]=true;adjustments.push({round:r+1,player:i,before,after,delta:after-before})
+   });
    const remaining=playerIndexes().filter(i=>out[i]===null);
    if(remaining.length<=1){auto=true;autoRound=r+1;autoWinners=remaining.length?remaining:lowest(lastActive)}
  });
  const active=playerIndexes().filter(i=>out[i]===null);
  const finished=auto||manual===true;
  const winners=auto?autoWinners:finished?lowest(active.length?active:playerIndexes()):[];
- return {points,out,eligibleRows,active,auto,autoRound,finished,winners,missing,allOut:auto&&active.length===0};
+ return {points,out,used,adjustments,invalidReengagements,eligibleRows,active,auto,autoRound,finished,winners,missing,allOut:auto&&active.length===0};
 }
+function canReengage(result,i){return !result.finished&&editIndex===null&&result.active.length>=2&&!result.used[i]&&result.out[i]!==null&&result.out[i]===state.rounds.length}
+function reengage(i){
+ const result=evaluate();if(!canReengage(result,i))return;
+ const target=Math.max(...result.active.map(j=>result.points[j]));
+ confirmDialog("¿Reenganchar a "+state.players[i]+"?","Volverá a la partida con "+target+" puntos. Solo puede reengancharse una vez.","Reenganchar",()=>{
+   const before=evaluate();if(!canReengage(before,i))return;
+   const event={player:i,round:state.rounds.length};
+   const events=[...(state.reengagements||[]),event],after=evaluate(state.rounds,false,events);
+   if(after.invalidReengagements.length||after.missing.length){entryError("No se pudo reenganchar al jugador.");return}
+   state.reengagements=events;state.draft[i]="";
+   save();renderTable();toast(state.players[i]+" se reenganchó con "+after.points[i]+" puntos")
+ },"primary")
+}
+$("rejoinHelp").addEventListener("click",()=>$("rejoinHelpDialog").showModal());
+$("rejoinHelpClose").addEventListener("click",()=>$("rejoinHelpDialog").close());
 function totals(){return evaluate().points}
 function celebrate(){
  clearTimeout(confettiTimer);
@@ -287,13 +334,16 @@ state.players.forEach((n,i)=>{
  const out=result.out[i]!==null,won=result.finished&&result.winners.includes(i);
  th.append(el("span",out&&!won?"eliminated-name":"",n));
  if(won)th.append(el("span","player-status won",result.winners.length>1?"Empate":"Ganador"));
- else if(out)th.append(el("span","player-status","Eliminado"));
+ else if(out){
+   th.append(el("span","player-status",result.used[i]?"Eliminado · sin reenganche":"Eliminado"));
+   if(canReengage(result,i))th.append(button("Reenganchar","rejoin-btn",()=>reengage(i),"Reenganchar a "+n))
+ }else if(result.used[i])th.append(el("span","player-status rejoined","Reenganchó"));
  header.append(th)
 });
 const act=el("th");act.scope="col";act.setAttribute("aria-label","Acciones por ronda");header.append(act);head.append(header);
 state.rounds.forEach((row,i)=>{
  const eligible=result.eligibleRows[i]||[];
- if(editing&&editIndex===i){body.append(inputRow(i,editDraft,false,true,eligible));return}
+ if(editing&&editIndex===i){body.append(inputRow(i,editDraft,false,true,eligible));appendReengagementRow(body,result,i);return}
  const tr=el("tr"),label=el("th","",String(i+1));label.scope="row";tr.append(label);
  row.forEach((n,j)=>tr.append(el("td",eligible.includes(j)&&n!==null?"":"inactive-cell",eligible.includes(j)&&n!==null?String(n):"—")));
  const td=el("td","action-cell");
@@ -303,13 +353,19 @@ state.rounds.forEach((row,i)=>{
    const del=button("×","mini delete",()=>confirmDelete(i),"Eliminar ronda "+(i+1));edit.disabled=editing;del.disabled=editing;
    actions.append(edit,del);td.append(actions)
  }
- tr.append(td);body.append(tr)
+ tr.append(td);body.append(tr);appendReengagementRow(body,result,i)
 });
 if(!result.finished)body.append(inputRow(state.rounds.length,state.draft,editing,false,result.active));
 const total=el("tr"),t=el("th","","TOTAL");t.scope="row";total.append(t);result.points.forEach((n,i)=>total.append(el("th",result.out[i]!==null&&!result.winners.includes(i)?"eliminated-total":"",String(n))));total.append(el("th"));foot.append(total);
 $("finishRound").hidden=result.finished;$("finishRound").textContent=editing?"Guardar cambios":"Terminar ronda";
 $("finalizeGame").hidden=result.finished||editing;$("finalizeGame").disabled=state.rounds.length===0;
 $("viewWinner").hidden=!result.finished;$("cancelEdit").hidden=!editing;$("entryError").hidden=true
+}
+function appendReengagementRow(body,result,index){
+ const entries=result.adjustments.filter(e=>e.round===index+1);if(!entries.length)return;
+ const row=el("tr","rejoin-history"),label=el("th","","Reenganche");label.scope="row";row.append(label);
+ state.players.forEach((_,i)=>{const event=entries.find(e=>e.player===i);const td=el("td",event?"":"inactive-cell",event?String(event.delta):"—");if(event)td.append(el("span","rejoin-to","Total: "+event.after));row.append(td)});
+ row.append(el("td"));body.append(row)
 }
 function inputRow(index,values,disabled,isEdit,eligible){
  const row=el("tr","active-row"+(disabled?" paused":"")),label=el("th","",String(index+1));label.scope="row";
@@ -325,8 +381,9 @@ function inputRow(index,values,disabled,isEdit,eligible){
  });row.append(el("td"));return row
 }
 function entryError(message){$("entryError").textContent=message;$("entryError").hidden=false}
-function checkReplay(rounds){
- const test=evaluate(rounds,false);
+function checkReplay(rounds,events=state.reengagements||[]){
+ const test=evaluate(rounds,false,events);
+ if(test.invalidReengagements.length){entryError("Esta corrección afecta un reenganche guardado. Eliminá primero las rondas correspondientes, desde la última.");return null}
  if(test.missing.length){entryError("Esta corrección dejaría jugadores activos sin puntaje en rondas posteriores. Eliminá primero las rondas posteriores.");return null}
  return test
 }
@@ -347,11 +404,13 @@ $("roundForm").addEventListener("submit",e=>{
  if(newlyOut.length)toast(newlyOut.join(", ")+(newlyOut.length===1?" quedó eliminado.":" quedaron eliminados."))
 });
 $("cancelEdit").addEventListener("click",()=>{editIndex=null;editDraft=[];renderTable()});
-function confirmDialog(title,message,action,fn){$("confirmTitle").textContent=title;$("confirmText").textContent=message;$("confirmOk").textContent=action;confirmAction=fn;$("confirmDialog").showModal()}
+function confirmDialog(title,message,action,fn,kind="danger"){$("confirmTitle").textContent=title;$("confirmText").textContent=message;$("confirmOk").textContent=action;$("confirmOk").className=kind==="primary"?"btn":"btn danger";confirmAction=fn;$("confirmDialog").showModal()}
 function confirmDelete(i){
  confirmDialog("¿Eliminar ronda "+(i+1)+"?","Los puntos de esta ronda se descontarán del total.","Eliminar",()=>{
-   const rounds=state.rounds.slice();rounds.splice(i,1);const after=checkReplay(rounds);if(!after)return;
-   state.rounds=rounds;editIndex=null;editDraft=[];after.out.forEach((r,j)=>{if(r!==null)state.draft[j]=""});
+   const rounds=state.rounds.slice();rounds.splice(i,1);
+   const events=(state.reengagements||[]).filter(e=>e.round!==i+1).map(e=>({player:e.player,round:e.round>i+1?e.round-1:e.round}));
+   const after=checkReplay(rounds,events);if(!after)return;
+   state.rounds=rounds;state.reengagements=events;editIndex=null;editDraft=[];after.out.forEach((r,j)=>{if(r!==null)state.draft[j]=""});
    save();renderTable();toast("Ronda eliminada");if(after.finished)showWinner()
  })
 }
