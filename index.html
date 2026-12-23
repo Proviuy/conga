@@ -32,7 +32,7 @@ h1,h2,p{margin:0}
 .btn.danger{background:#752f41;color:#fff;border-color:#b05665}
 .btn.danger:hover:not(:disabled){background:#923e51}
 .btn.small{min-height:37px;padding:7px 12px;font-size:13px;border-radius:9px}
-#home{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:32px 22px;background:radial-gradient(ellipse at 50% 34%,#263b65 0%,var(--bg) 51%,var(--bg-deep) 100%)}
+#home{position:relative;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:32px 22px;background:radial-gradient(ellipse at 50% 34%,#263b65 0%,var(--bg) 51%,var(--bg-deep) 100%)}
 .home-inner{width:min(100%,355px);text-align:center;padding:0 0 49px}
 .wordmark{color:var(--yellow);font-family:Georgia,"Times New Roman",serif;font-weight:bold;letter-spacing:-.085em;line-height:1;font-size:clamp(78px,17vw,112px);margin:0 10px 43px 0;text-shadow:0 4px 0 #9b7d2a33}
 .home-actions{display:grid;gap:13px}
@@ -40,6 +40,9 @@ h1,h2,p{margin:0}
 .home-actions .btn.secondary{border-color:#8290ab;color:#e9eef7;background:#192945a6}
 .home-actions .btn.secondary:hover:not(:disabled){background:#2b4067}
 .home-actions .btn.secondary:disabled{background:transparent}
+.report-bug{position:absolute;right:16px;bottom:16px;right:max(16px,calc(env(safe-area-inset-right,0px) + 8px));bottom:max(16px,calc(env(safe-area-inset-bottom,0px) + 8px));display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 12px;border:1px solid #425675;border-radius:10px;color:var(--muted);background:#172644b3;font-size:13px;font-weight:650;text-decoration:none}
+.report-bug:hover{color:var(--yellow-light);border-color:#9b894a}
+.report-bug:focus-visible{outline:2px solid var(--yellow);outline-offset:3px}
 header{border-bottom:1px solid #2b3b57;background:#0d1830}
 .nav{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 25px}
 .nav-brand{color:var(--yellow);font-family:Georgia,"Times New Roman",serif;font-size:36px;font-weight:bold;line-height:1.05;letter-spacing:-2.7px}
@@ -194,6 +197,7 @@ tfoot .eliminated-total{color:#813745;background:#e7c580}
 <button class="btn secondary" id="resume" type="button" disabled>Retomar partida anterior</button>
 </div>
 </div>
+<a class="report-bug" id="reportBug" href="https://github.com/Proviuy/conga/issues/new?title=%5BError%5D+&amp;body=%2A%2A%C2%BFQu%C3%A9+error+encontraste%3F%2A%2A%0A%0A%0A%2A%2A%C2%BFC%C3%B3mo+se+puede+reproducir%3F%2A%2A%0A1.+%0A2.+%0A%0A%2A%2ADispositivo+y+navegador%2A%2A%0A%28iPhone%2C+Android%2C+computadora%2C+etc.%29%0A%0A%0A%2A%2ACaptura+de+pantalla+%28opcional%29%2A%2A%0A%0A%0A%3E+Este+reporte+es+p%C3%BAblico.+No+incluyas+informaci%C3%B3n+personal+ni+nombres+de+jugadores.%0A" target="_blank" rel="noopener noreferrer" title="Abrir un reporte público en GitHub (requiere conexión y una cuenta)">Reportar error <span aria-hidden="true">↗</span></a>
 </section>
 <div id="game" hidden>
 <header>
