@@ -1,13 +1,14 @@
 // Conga: archivos de la app, nunca datos de partidas.
 const CACHE_PREFIX = "conga-app-";
-const CACHE_NAME = CACHE_PREFIX + "v1";
+const CACHE_NAME = CACHE_PREFIX + "v2";
 const ROOT = new URL(self.registration.scope);
 const PAGE = new URL("index.html", ROOT).href;
 const ASSETS = [
   "manifest.webmanifest",
   "assets/conga-180.png",
   "assets/conga-192.png",
-  "assets/conga-512.png"
+  "assets/conga-512.png",
+  "assets/conga-logo.png"
 ].map(path => new URL(path, ROOT).href);
 const assetURLs = new Set(ASSETS);
 
