@@ -73,6 +73,12 @@ tbody .active-row td{padding:10px 7px}
 .score-input::-webkit-inner-spin-button,.score-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .score-input:focus{border-color:var(--yellow);outline:2px solid #f5ce5060;outline-offset:0}
 .score-input::placeholder{color:#7887a1;font-weight:500}
+.cut-shortcut{display:none}
+@media(max-width:760px),(hover:none) and (pointer:coarse){
+  .active-row .score-cell{vertical-align:top}
+  .cut-shortcut{display:block;width:min(100%,115px);margin:4px auto 0;min-height:36px;padding:3px 2px;border:1px solid #9b894a;border-radius:7px;background:#243453;color:var(--yellow-light);font-size:14px;font-weight:750;line-height:1}
+  .cut-shortcut:hover{background:#364967;border-color:var(--yellow)}
+}
 .active-row.paused{background:#1a2946}
 .active-row.paused th:first-child{background:#1a2946;color:var(--muted)}
 .active-row.paused .score-input{opacity:.6;border-color:var(--line)}
@@ -451,14 +457,23 @@ function appendReengagementRow(body,result,index){
 function inputRow(index,values,disabled,isEdit,eligible){
  const row=el("tr","active-row"+(disabled?" paused":"")),label=el("th","",String(index+1));label.scope="row";
  if(isEdit||disabled)label.append(el("span","round-state",isEdit?"Editando":"Pendiente"));row.append(label);
+ const quickCuts=[];
  state.players.forEach((name,i)=>{
-   const td=el("td",eligible.includes(i)?"":"inactive-cell");
+   const td=el("td",eligible.includes(i)?"score-cell":"inactive-cell");
    if(!eligible.includes(i)){td.textContent="—";row.append(td);return}
    const input=el("input","score-input");
-   input.type="number";input.inputMode="text";input.min="-10";input.max=String(MAX);input.step="1";input.required=!disabled;input.disabled=disabled;input.autocomplete="off";input.placeholder="—";input.value=values[i]??"";input.id=disabled?"pendingInput"+i:"scoreInput"+i;input.setAttribute("aria-label","Puntos de "+name+", ronda "+(index+1));
-   validateScore(input);input.addEventListener("input",()=>{validateScore(input);values[i]=input.value;$("entryError").hidden=true;if(!isEdit)save()});
+   input.type="number";input.inputMode="numeric";input.min="-10";input.max=String(MAX);input.step="1";input.required=!disabled;input.disabled=disabled;input.autocomplete="off";input.placeholder="—";input.value=values[i]??"";input.id=disabled?"pendingInput"+i:"scoreInput"+i;input.setAttribute("aria-label","Puntos de "+name+", ronda "+(index+1));
+   const recordInput=()=>{validateScore(input);values[i]=input.value;$("entryError").hidden=true;if(!isEdit)save()};
+   validateScore(input);input.addEventListener("input",recordInput);
    input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(!input.reportValidity())return;const nextIndex=eligible.find(j=>j>i);if(nextIndex!==undefined)$("scoreInput"+nextIndex)?.focus();else $("finishRound").focus()}});
-   td.append(input);row.append(td)
+   td.append(input);
+   if(!disabled){
+     const cut=button("−10","cut-shortcut",()=>{input.value="-10";recordInput()},"Asignar −10 puntos a "+name);
+     cut.hidden=true;quickCuts.push(cut);
+     input.addEventListener("focus",()=>quickCuts.forEach(b=>b.hidden=b!==cut));
+     td.append(cut)
+   }
+   row.append(td)
  });row.append(el("td"));return row
 }
 function entryError(message){$("entryError").textContent=message;$("entryError").hidden=false}
