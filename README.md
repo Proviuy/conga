@@ -18,7 +18,7 @@ Después de abrirla una vez con internet y dejar que se prepare, podés usarla s
 
 ## 🔄 Reenganche activo
 
-La regla del reenganche está disponible en la app: un jugador eliminado puede reincorporarse con el puntaje más alto de los jugadores que siguen en partida. **Solo se permite un reenganche por jugador durante cada partida.**
+La regla del reenganche está disponible en la app: un jugador eliminado puede reincorporarse con el puntaje más alto de los jugadores que siguen en partida. **Por defecto se permite un reenganche por jugador durante cada partida.** Desde la rueda de configuración del marcador podés permitir de 0 a 3 reenganches por jugador y ajustar el límite de eliminación de 1 a 1000 puntos (100 por defecto).
 
 ## ¿Por qué hice esto?
 
