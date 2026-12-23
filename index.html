@@ -52,7 +52,13 @@ main{max-width:1120px;margin:0 auto;padding:36px 25px 60px}
 .game-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
 .game-head h1{font-size:29px;letter-spacing:-.045em;line-height:1.15}
 .score-panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 48px #0002;overflow:hidden}
-.table-scroll{overflow-x:auto;width:100%;overscroll-behavior-x:contain}
+.table-scroll{overflow-x:auto;width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.scroll-guide{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;background:var(--field);border-bottom:1px solid var(--line);color:var(--yellow-light)}
+.scroll-guide span{font-size:12px;font-weight:650;text-align:center;line-height:1.3}
+.scroll-arrow{display:grid;place-items:center;width:38px;height:35px;flex-shrink:0;padding:0;border:1px solid #65748c;border-radius:8px;background:#243453;color:var(--yellow);font-size:23px;line-height:1}
+.scroll-arrow:disabled{opacity:.28}
+.scroll-arrow:hover:not(:disabled){background:#364967;border-color:var(--yellow)}
+.table-scroll:focus-visible{outline:2px solid var(--yellow);outline-offset:-2px}
 table{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;text-align:center;font-variant-numeric:tabular-nums}
 thead{color:var(--yellow)}
 thead th{background:#223454;font-size:14px;font-weight:700;line-height:1.3;padding:16px 9px;overflow-wrap:anywhere}
@@ -100,6 +106,7 @@ dialog::backdrop{background:#050c1ab8;backdrop-filter:blur(4px)}
 .name-row input::placeholder{color:#9aaac1}
 .name-row .remove{font-size:20px;width:34px;padding:0;min-height:35px}
 .add-player{width:100%;margin-top:12px}
+.setup-count{margin:0 0 12px;color:var(--muted);font-size:13px;font-weight:600}
 .dialog-btns{display:flex;justify-content:flex-end;gap:9px;margin-top:23px}
 .dialog-btns .btn{flex:1}
 .warning,.dialog-text{font-size:13px;margin-top:15px;color:var(--muted)}
@@ -165,7 +172,12 @@ tfoot .eliminated-total{color:#813745;background:#e7c580}
 <div class="game-head"><div class="game-title-group"><h1 id="gameTitle">Marcador</h1></div><button class="btn subtle small" id="renameBtn" type="button">Editar nombres</button></div>
 <section class="score-panel" aria-label="Tabla de puntuaciones">
 <form id="roundForm">
-<div class="table-scroll" id="tableScroll">
+<div class="scroll-guide" id="scrollGuide" hidden>
+<button class="scroll-arrow" id="scrollPrev" type="button" aria-label="Ver columnas anteriores" aria-controls="tableScroll">‹</button>
+<span>Deslizá para ver toda la tabla</span>
+<button class="scroll-arrow" id="scrollNext" type="button" aria-label="Ver más columnas" aria-controls="tableScroll">›</button>
+</div>
+<div class="table-scroll" id="tableScroll" role="region" aria-label="Tabla de puntuaciones desplazable" tabindex="-1">
 <table id="scoreTable" aria-label="Puntuaciones por ronda">
 <thead id="tableHead"></thead>
 <tbody id="tableBody"></tbody>
@@ -186,6 +198,7 @@ tfoot .eliminated-total{color:#813745;background:#e7c580}
 <dialog id="setupDialog">
 <form id="setupForm">
 <div class="dialog-head"><h2 id="setupTitle">Nueva partida</h2><button class="close" id="setupClose" type="button" aria-label="Cerrar">×</button></div>
+<p class="setup-count" id="setupCount" aria-live="polite">2 de 4 jugadores</p>
 <div class="names" id="nameFields"></div>
 <button class="btn secondary add-player" id="addPlayer" type="button">+ Añadir jugador</button>
 <p class="warning" id="overwriteWarning" hidden>Si empezás una partida nueva, se reemplazará la anterior.</p>
@@ -218,12 +231,15 @@ tfoot .eliminated-total{color:#813745;background:#e7c580}
 const $=id=>document.getElementById(id);
 const KEY="conga_marcador_v1";
 const MAX=999999;
+const MAX_PLAYERS=4;
+// Las partidas guardadas de versiones anteriores conservan sus jugadores.
+const MAX_LEGACY_PLAYERS=16;
 const validScore=n=>Number.isSafeInteger(n)&&(n===-10||(n>=0&&n<=MAX));
 const SCORE_ERROR="Ingresá −10 o un número entero de 0 en adelante.";
 function validateScore(input){input.setCustomValidity(input.value!==""&&!validScore(input.valueAsNumber)?SCORE_ERROR:"")}
 const initial=()=>({version:1,players:[],rounds:[],draft:[],manualFinished:false,reengagements:[]});
 let state=initial(),storageOK=true,setupDraft=[],setupMode="new",editIndex=null,editDraft=[],confirmAction=null,toastTimer=0,confettiTimer=0;
-function validState(v){return v&&v.version===1&&Array.isArray(v.players)&&v.players.length>=2&&v.players.length<=16&&v.players.every(n=>typeof n==="string"&&n.trim()&&n.length<=32)&&Array.isArray(v.rounds)&&v.rounds.every(r=>Array.isArray(r)&&r.length===v.players.length&&r.every(n=>n===null||(Number.isSafeInteger(n)&&n>=-MAX&&n<=MAX)))}
+function validState(v){return v&&v.version===1&&Array.isArray(v.players)&&v.players.length>=2&&v.players.length<=MAX_LEGACY_PLAYERS&&v.players.every(n=>typeof n==="string"&&n.trim()&&n.length<=32)&&Array.isArray(v.rounds)&&v.rounds.every(r=>Array.isArray(r)&&r.length===v.players.length&&r.every(n=>n===null||(Number.isSafeInteger(n)&&n>=-MAX&&n<=MAX)))}
 function normalizedDraft(v,players){return Array.isArray(v)&&v.length===players.length?v.map(x=>typeof x==="string"&&/^-?\d{0,6}$/.test(x)?x:""):players.map(()=>"")}
 try{const raw=localStorage.getItem(KEY);if(raw){const saved=JSON.parse(raw);if(validState(saved)){state=saved;state.draft=normalizedDraft(saved.draft,saved.players);state.manualFinished=saved.manualFinished===true;state.reengagements=normalizeReengagements(saved.reengagements,saved.players.length,saved.rounds.length)}}}catch(e){storageOK=false}
 function normalizeReengagements(events,playerCount,roundCount){
@@ -318,17 +334,36 @@ $("finalizeGame").addEventListener("click",()=>{
 });
 
 function showHome(){editIndex=null;editDraft=[];$("game").hidden=true;$("home").hidden=false;updateStorage()}
-function showGame(){if(!hasGame())return;$("home").hidden=true;$("game").hidden=false;editIndex=null;editDraft=[];renderTable();updateStorage();window.scrollTo(0,0);if(evaluate().finished)showWinner(false)}
-function showSetup(mode){setupMode=mode;setupDraft=mode==="new"?["",""]:state.players.slice();$("setupTitle").textContent=mode==="new"?"Nueva partida":"Editar nombres";$("startGame").textContent=mode==="new"?"Empezar partida":"Guardar cambios";$("overwriteWarning").hidden=mode!=="new"||!hasGame();$("addPlayer").hidden=mode!=="new";renderSetup();$("setupDialog").showModal()}
-function renderSetup(){const root=$("nameFields");root.replaceChildren();setupDraft.forEach((name,i)=>{const row=el("div","name-row");row.append(el("span","player-number",String(i+1)));const input=el("input");input.type="text";input.maxLength=32;input.placeholder="Jugador "+(i+1);input.value=name;input.setAttribute("aria-label","Nombre del jugador "+(i+1));input.addEventListener("input",()=>{setupDraft[i]=input.value});row.append(input);if(setupMode==="new"){const remove=button("−","btn subtle remove",()=>{setupDraft.splice(i,1);renderSetup()},"Quitar jugador "+(i+1));remove.disabled=setupDraft.length<=2;row.append(remove)}root.append(row)});$("addPlayer").disabled=setupDraft.length>=16}
+function showGame(){if(!hasGame())return;$("home").hidden=true;$("game").hidden=false;editIndex=null;editDraft=[];$("tableScroll").scrollLeft=0;renderTable();updateStorage();window.scrollTo(0,0);if(evaluate().finished)showWinner(false)}
+function showSetup(mode){setupMode=mode;setupDraft=mode==="new"?["",""]:state.players.slice();$("setupTitle").textContent=mode==="new"?"Nueva partida":"Editar nombres";$("startGame").textContent=mode==="new"?"Empezar partida":"Guardar cambios";$("overwriteWarning").hidden=mode!=="new"||!hasGame();$("addPlayer").hidden=mode!=="new";$("setupCount").hidden=mode!=="new";renderSetup();$("setupDialog").showModal()}
+function renderSetup(){const root=$("nameFields");root.replaceChildren();setupDraft.forEach((name,i)=>{const row=el("div","name-row");row.append(el("span","player-number",String(i+1)));const input=el("input");input.type="text";input.maxLength=32;input.placeholder="Jugador "+(i+1);input.value=name;input.setAttribute("aria-label","Nombre del jugador "+(i+1));input.addEventListener("input",()=>{setupDraft[i]=input.value});row.append(input);if(setupMode==="new"){const remove=button("−","btn subtle remove",()=>{setupDraft.splice(i,1);renderSetup()},"Quitar jugador "+(i+1));remove.disabled=setupDraft.length<=2;row.append(remove)}root.append(row)});$("addPlayer").disabled=setupDraft.length>=MAX_PLAYERS;$("addPlayer").textContent=setupDraft.length>=MAX_PLAYERS?"Máximo de 4 jugadores":"+ Añadir jugador";$("setupCount").textContent=setupDraft.length+" de "+MAX_PLAYERS+" jugadores"}
 $("newGame").addEventListener("click",()=>showSetup("new"));
 $("resume").addEventListener("click",showGame);
 $("goHome").addEventListener("click",showHome);
 $("renameBtn").addEventListener("click",()=>showSetup("rename"));
 $("setupClose").addEventListener("click",()=>$("setupDialog").close());
 $("setupCancel").addEventListener("click",()=>$("setupDialog").close());
-$("addPlayer").addEventListener("click",()=>{if(setupDraft.length<16){setupDraft.push("");renderSetup();$("nameFields").lastChild.querySelector("input").focus()}});
-$("setupForm").addEventListener("submit",event=>{event.preventDefault();const names=setupDraft.map((name,i)=>name.trim()||"Jugador "+(i+1));if(setupMode==="new"){state={...initial(),players:names,draft:names.map(()=>"")};$("setupDialog").close();save();showGame()}else{state.players=names;$("setupDialog").close();save();renderTable();toast("Nombres actualizados")}});
+$("addPlayer").addEventListener("click",()=>{if(setupMode==="new"&&setupDraft.length<MAX_PLAYERS){setupDraft.push("");renderSetup();$("nameFields").lastChild.querySelector("input").focus()}});
+$("setupForm").addEventListener("submit",event=>{event.preventDefault();const names=setupDraft.map((name,i)=>name.trim()||"Jugador "+(i+1));if(setupMode==="new"){if(names.length<2||names.length>MAX_PLAYERS)return;state={...initial(),players:names,draft:names.map(()=>"")};$("setupDialog").close();save();showGame()}else{state.players=names;$("setupDialog").close();save();renderTable();toast("Nombres actualizados")}});
+function updateScrollGuide(){
+ const scroll=$("tableScroll"),max=Math.max(0,scroll.scrollWidth-scroll.clientWidth);
+ const overflow=max>2;
+ $("scrollGuide").hidden=!overflow;
+ $("scrollPrev").disabled=!overflow||scroll.scrollLeft<=2;
+ $("scrollNext").disabled=!overflow||scroll.scrollLeft>=max-2;
+ scroll.tabIndex=overflow?0:-1;
+}
+function shiftScoreTable(direction){
+ const scroll=$("tableScroll"),reduce=typeof window.matchMedia==="function"&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ scroll.scrollBy({left:direction*Math.max(90,Math.floor(scroll.clientWidth*.72)),behavior:reduce?"auto":"smooth"});
+}
+$("tableScroll").addEventListener("scroll",updateScrollGuide,{passive:true});
+$("scrollPrev").addEventListener("click",()=>shiftScoreTable(-1));
+$("scrollNext").addEventListener("click",()=>shiftScoreTable(1));
+if(typeof window.addEventListener==="function")window.addEventListener("resize",updateScrollGuide);
+if(typeof ResizeObserver!=="undefined"){
+ const observer=new ResizeObserver(updateScrollGuide);observer.observe($("tableScroll"));
+}
 function renderTable(){
 const result=evaluate(),editing=editIndex!==null&&!result.finished,pcount=state.players.length;
 const hasReengage=playerIndexes().some(i=>canReengage(result,i));
@@ -373,7 +408,8 @@ if(!result.finished)body.append(inputRow(state.rounds.length,state.draft,editing
 const total=el("tr"),t=el("th","","TOTAL");t.scope="row";total.append(t);result.points.forEach((n,i)=>total.append(el("th",result.out[i]!==null&&!result.winners.includes(i)?"eliminated-total":"",String(n))));total.append(el("th"));foot.append(total);
 $("finishRound").hidden=result.finished;$("finishRound").textContent=editing?"Guardar cambios":"Terminar ronda";
 $("finalizeGame").hidden=result.finished||editing;$("finalizeGame").disabled=state.rounds.length===0;
-$("viewWinner").hidden=!result.finished;$("cancelEdit").hidden=!editing;$("entryError").hidden=true
+$("viewWinner").hidden=!result.finished;$("cancelEdit").hidden=!editing;$("entryError").hidden=true;
+updateScrollGuide()
 }
 function appendReengagementRow(body,result,index){
  const entries=result.adjustments.filter(e=>e.round===index+1);if(!entries.length)return;
