@@ -8,11 +8,16 @@ Anotá los puntos de cada ronda, seguí el resultado de la partida y descubrí q
 
 Disponible desde el navegador, tanto en celular como en computadora. No requiere instalar nada ni crear una cuenta.
 
-
-## 💛 ¿Por qué hice esto?
+## ¿Por qué hice esto?
 
 Cada fin de semana voy a visitar a mi abuela y tenemos una tradición: jugar a la Conga juntos.
 
 Ella ya está muy mayor como para estar sumando los puntos después de cada ronda y, siendo sincero, a mí me da bastante paja hacerlo. Así que decidí crear esta aplicación con la ayuda de **ChatGPT**, para que anotar los puntajes sea más fácil, rápido e interactivo.
 
-> Al final, la idea es pasar menos tiempo haciendo cuentas y más tiempo disfrutando de las partidas con mi abuela. 💙
+Lo publiqué para poder tenerlo siempre a mano en el celular y, de paso, por si a alguien más le sirve. La idea es respetar las reglas originales de la Conga y que cualquiera pueda disfrutar de la app.
+
+**Una app de un pibe para el mundo.**
+
+<p align="center">
+  <img src="assets/gato.webp" width="240" alt="Gato dando el visto bueno">
+</p>
